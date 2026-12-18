@@ -16,58 +16,77 @@ import kotlinx.coroutines.withContext
 
 /**
  * Player color extraction system for generating gradients from album artwork
- * 
- * This system analyzes album artwork and extracts vibrant, dominant colors
- * to create visually appealing gradients for the music player interface.
  */
 object PlayerColorExtractor {
 
-    /**
-     * Extracts colors from a palette and creates a gradient
-     * 
-     * @param palette The color palette extracted from album artwork
-     * @param fallbackColor Fallback color to use if extraction fails
-     * @return List of colors for gradient (primary, darker variant, black)
-     */
+    private val LyraSlate = Color(0xFF1E252E)
+    private val CoolSignatureBlue = Color(0xFF8AA9C1)
+
     suspend fun extractGradientColors(
         palette: Palette,
         fallbackColor: Int
     ): List<Color> = withContext(Dispatchers.Default) {
         
-        // Extract multiple distinct colors from the palette
-        val vibrantColor = palette.vibrantSwatch?.rgb?.let { Color(it) }
-        val darkVibrantColor = palette.darkVibrantSwatch?.rgb?.let { Color(it) }
-        val lightVibrantColor = palette.lightVibrantSwatch?.rgb?.let { Color(it) }
-        val dominantColor = palette.dominantSwatch?.rgb?.let { Color(it) }
-        val mutedColor = palette.mutedSwatch?.rgb?.let { Color(it) }
-        val darkMutedColor = palette.darkMutedSwatch?.rgb?.let { Color(it) }
-        val lightMutedColor = palette.lightMutedSwatch?.rgb?.let { Color(it) }
+        val allSwatches = palette.swatches.filter { it.population > 0 }
+        if (allSwatches.isEmpty()) return@withContext listOf(LyraSlate)
+
+        val totalPopulation = allSwatches.sumOf { it.population }
         
-        // Build list of available distinct colors
+        // 1. Scoring System
+        val scoredColors = allSwatches.mapNotNull { swatch ->
+            val hsv = FloatArray(3)
+            android.graphics.Color.colorToHSV(swatch.rgb, hsv)
+            
+            val hue = hsv[0]
+            val saturation = hsv[1]
+            val value = hsv[2]
+            val popRatio = swatch.population.toFloat() / totalPopulation
+
+            // Anti-Logo/Skin Filter:
+            // Discard very small, highly saturated red/magenta swatches (usually logos)
+            if (popRatio < 0.08f && saturation > 0.5f && (hue < 30f || hue > 300f)) {
+                return@mapNotNull null
+            }
+
+            // Score = Population * (Saturation + Value)
+            var score = popRatio * (saturation + value)
+
+            // Atmosphere Bonus: Huge boost for Cool/Atmospheric Hues (Blues/Cyans/Teals)
+            if (hue in 160f..280f) {
+                score *= 2.5f // Strongly prefer the blue background over anything else
+            }
+
+            // Neutral/Bright Bonus: If it's a very light blue/grey (Cloud color), boost it
+            if (value > 0.7f && saturation > 0.05f && hue in 160f..280f) {
+                score *= 1.5f
+            }
+
+            score to Color(swatch.rgb)
+        }.sortedByDescending { it.first }
+
         val availableColors = mutableListOf<Color>()
         
-        // Helper to add unique enhanced color
-        fun addIfUnique(color: Color?, enhancement: Float) {
-            if (color != null && !isSimilarToAny(color, availableColors)) {
-                availableColors.add(enhanceColorVividness(color, enhancement))
+        // Add top scored colors, ensuring they are distinct enough
+        scoredColors.take(5).forEach { (_, color) ->
+            if (!isSimilarToAny(color, availableColors)) {
+                availableColors.add(enhanceColorVividness(color))
             }
         }
 
-        // Add colors with priority, aiming for up to 6 distinct colors
-        addIfUnique(vibrantColor, 1.3f)
-        addIfUnique(lightVibrantColor, 1.25f)
-        addIfUnique(darkVibrantColor, 1.2f)
-        addIfUnique(dominantColor, 1.1f)
-        addIfUnique(mutedColor, 1.0f)
-        addIfUnique(darkMutedColor, 0.9f)
-        addIfUnique(lightMutedColor, 1.0f)
-        
-        val fallbackSeed =
-            Color(fallbackColor).takeUnless { isNearGray(it) } ?: DefaultThemeColor
+        // 2. Intelligent Fallback for Bright/Blue-less Art
+        if (availableColors.isEmpty() || (availableColors.size < 2 && !availableColors.any { isCool(it) })) {
+            val isLightImage = palette.lightVibrantSwatch != null || palette.lightMutedSwatch != null
+            if (isLightImage) {
+                availableColors.add(0, CoolSignatureBlue)
+            }
+        }
 
+        // 3. Robust Mesh Generation
+        val fallbackSeed = if (!isNearGray(Color(fallbackColor))) Color(fallbackColor) else LyraSlate
         val seed = availableColors.firstOrNull() ?: fallbackSeed
-        val targets = listOf(25f, -25f, 55f, -55f, 120f, -120f, 180f, 150f, -150f)
-        val valueTargets = floatArrayOf(0.82f, 0.74f, 0.68f, 0.6f, 0.86f, 0.7f)
+        
+        val targets = listOf(25f, -25f, 55f, -55f, 120f, -120f)
+        val valueTargets = floatArrayOf(0.75f, 0.65f, 0.55f, 0.45f, 0.80f, 0.60f)
 
         run {
             val baseCandidates = (availableColors.toList() + seed).distinct()
@@ -80,99 +99,46 @@ object PlayerColorExtractor {
                 val derived =
                     tuneColorForMesh(
                         hueShift(baseColor, hueShiftDegrees),
-                        saturationMin = 0.62f,
-                        saturationBoost = 1.08f,
+                        saturationMin = 0.25f, // Allow natural atmospheric colors
+                        saturationBoost = 1.02f,
                         valueTarget = valueTarget,
-                        valueMin = 0.38f,
-                        valueMax = 0.9f,
+                        valueMin = 0.30f,
+                        valueMax = 0.80f,
                     )
                 if (!isSimilarToAny(derived, availableColors)) {
                     availableColors.add(derived)
                 }
                 baseIndex++
                 targetIndex++
-                if (baseIndex > 40) break
+                if (baseIndex > 20) break
             }
         }
 
-        if (availableColors.isEmpty()) {
-            availableColors.add(tuneColorForMesh(fallbackSeed, 0.62f, 1.08f, 0.75f, 0.38f, 0.9f))
-        }
-        
-        return@withContext availableColors
+        return@withContext availableColors.distinct()
     }
 
-    /**
-     * Determines if a color is vibrant enough for use in player UI
-     * 
-     * @param color The color to analyze
-     * @return true if the color has sufficient saturation and brightness
-     */
-    private fun isColorVibrant(color: Color): Boolean {
-        val argb = color.toArgb()
+    private fun isCool(color: Color): Boolean {
         val hsv = FloatArray(3)
-        android.graphics.Color.colorToHSV(argb, hsv)
-        val saturation = hsv[1] // HSV[1] is saturation
-        val brightness = hsv[2] // HSV[2] is brightness
-        return saturation > 0.25f && brightness > 0.2f && brightness < 0.82f
+        android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+        return hsv[0] in 160f..280f
     }
-    
-    /**
-     * Enhances color vividness by adjusting saturation and brightness
-     * 
-     * @param color The color to enhance
-     * @param saturationFactor Factor to multiply saturation by (default 1.4)
-     * @return Enhanced color with improved vividness
-     */
-    private fun enhanceColorVividness(color: Color, saturationFactor: Float = 1.4f): Color {
+
+    private fun enhanceColorVividness(color: Color): Color {
         val argb = color.toArgb()
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(argb, hsv)
         
-        // Increase saturation for more vivid colors
-        hsv[1] = (hsv[1] * saturationFactor).coerceAtMost(1.0f)
-        hsv[1] = hsv[1].coerceAtLeast(0.55f)
-        hsv[2] = (hsv[2] * 1.02f).coerceIn(0.32f, 0.88f)
+        // Natural enhancement: Boost saturation only if it's very dull
+        if (hsv[1] < 0.3f) {
+            hsv[1] = (hsv[1] * 1.3f).coerceIn(0.20f, 0.50f)
+        }
+        
+        // Keep in premium luminance range
+        hsv[2] = (hsv[2] * 0.98f).coerceIn(0.25f, 0.75f)
 
         return Color(android.graphics.Color.HSVToColor(hsv))
     }
-    private fun darkenIfTooBright(color: Color, maxAllowedBrightness: Float = 0.78f): Color {
-        val argb = color.toArgb()
-        val hsv = FloatArray(3)
-        android.graphics.Color.colorToHSV(argb, hsv)
-        if (hsv[2] > maxAllowedBrightness) {
-            hsv[2] = maxAllowedBrightness
-            return Color(android.graphics.Color.HSVToColor(hsv))
-        }
-        return color
-    }
 
-    /**
-     * Calculates weight for color selection based on dominance and vibrancy
-     * 
-     * @param swatch The palette swatch to analyze
-     * @return Weight value for color selection priority
-     */
-    private fun calculateColorWeight(swatch: Palette.Swatch?): Float {
-        if (swatch == null) return 0f
-        val population = swatch.population.toFloat()
-        val color = Color(swatch.rgb)
-        val argb = color.toArgb()
-        val hsv = FloatArray(3)
-        android.graphics.Color.colorToHSV(argb, hsv)
-        val saturation = hsv[1]
-        val brightness = hsv[2]
-        
-        // Give higher priority to dominance (population) while considering vibrancy
-        val populationWeight = population * 2f // Double dominance weight
-        val vibrancyBonus = if (saturation > 0.3f && brightness > 0.3f) 1.5f else 1f
-        
-        return populationWeight * vibrancyBonus * (saturation + brightness) / 2f
-    }
-
-    /**
-     * Checks if two colors are similar (to avoid using nearly identical colors)
-     */
     private fun isSimilarColor(color1: Color?, color2: Color?): Boolean {
         if (color1 == null || color2 == null) return false
         val hsv1 = FloatArray(3)
@@ -183,40 +149,13 @@ object PlayerColorExtractor {
         val hueDiffRaw = kotlin.math.abs(hsv1[0] - hsv2[0])
         val hueDiff = kotlin.math.min(hueDiffRaw, 360f - hueDiffRaw)
         val satDiff = kotlin.math.abs(hsv1[1] - hsv2[1])
-        val valueDiff = kotlin.math.abs(hsv1[2] - hsv2[2])
-        if (hueDiff < 12f && satDiff < 0.12f && valueDiff < 0.12f) return true
-
-        val threshold = 28
-        val r1 = (color1.red * 255).toInt()
-        val g1 = (color1.green * 255).toInt()
-        val b1 = (color1.blue * 255).toInt()
-        val r2 = (color2.red * 255).toInt()
-        val g2 = (color2.green * 255).toInt()
-        val b2 = (color2.blue * 255).toInt()
-
-        return kotlin.math.abs(r1 - r2) < threshold &&
-            kotlin.math.abs(g1 - g2) < threshold &&
-            kotlin.math.abs(b1 - b2) < threshold
+        return hueDiff < 20f && satDiff < 0.2f
     }
     
-    /**
-     * Checks if a color is similar to any in a list
-     */
     private fun isSimilarToAny(color: Color, colors: List<Color>): Boolean {
         return colors.any { isSimilarColor(color, it) }
     }
     
-    /**
-     * Darkens a color by a factor
-     */
-    private fun darkenColor(color: Color, factor: Float): Color {
-        return color.copy(
-            red = (color.red * factor).coerceAtLeast(0f),
-            green = (color.green * factor).coerceAtLeast(0f),
-            blue = (color.blue * factor).coerceAtLeast(0f)
-        )
-    }
-
     private fun hueShift(color: Color, degrees: Float): Color {
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(color.toArgb(), hsv)
@@ -235,42 +174,20 @@ object PlayerColorExtractor {
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(color.toArgb(), hsv)
         hsv[1] = (kotlin.math.max(hsv[1], saturationMin) * saturationBoost).coerceIn(0f, 1f)
-        hsv[2] = (hsv[2] * 0.85f + valueTarget * 0.15f).coerceIn(valueMin, valueMax)
+        hsv[2] = (hsv[2] * 0.7f + valueTarget * 0.3f).coerceIn(valueMin, valueMax)
         return Color(android.graphics.Color.HSVToColor(hsv))
     }
 
     private fun isNearGray(color: Color): Boolean {
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-        return hsv[1] < 0.08f || hsv[2] < 0.08f
+        val saturationThreshold = if (hsv[0] in 160f..280f) 0.05f else 0.15f
+        return hsv[1] < saturationThreshold || hsv[2] < 0.08f
     }
-    
-    /**
-     * Configuration constants for color extraction
-     */
+
     object Config {
         const val MAX_COLOR_COUNT = 32
         const val BITMAP_AREA = 8000
         const val IMAGE_SIZE = 200
-        
-        // Color enhancement factors
-        const val VIBRANT_SATURATION_THRESHOLD = 0.25f
-        const val VIBRANT_BRIGHTNESS_MIN = 0.2f
-        const val VIBRANT_BRIGHTNESS_MAX = 0.9f
-        
-        const val POPULATION_WEIGHT_MULTIPLIER = 2f
-        const val VIBRANCY_THRESHOLD_SATURATION = 0.3f
-        const val VIBRANCY_THRESHOLD_BRIGHTNESS = 0.3f
-        const val VIBRANCY_BONUS = 1.5f
-        
-        const val DEFAULT_SATURATION_FACTOR = 1.4f
-        const val VIBRANT_SATURATION_FACTOR = 1.3f
-        const val FALLBACK_SATURATION_FACTOR = 1.1f
-        
-        const val BRIGHTNESS_MULTIPLIER = 0.92f
-        const val BRIGHTNESS_MIN = 0.32f
-        const val BRIGHTNESS_MAX = 0.88f
-        
-        const val DARKER_VARIANT_FACTOR = 0.5f
     }
 }

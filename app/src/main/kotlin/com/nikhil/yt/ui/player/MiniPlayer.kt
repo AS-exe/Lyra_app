@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,13 +75,14 @@ import com.nikhil.yt.R
 import com.nikhil.yt.constants.MiniPlayerHeight
 import com.nikhil.yt.constants.SwipeSensitivityKey
 import com.nikhil.yt.constants.ThumbnailCornerRadius
-import com.nikhil.yt.constants.UseNewMiniPlayerDesignKey
-
+import com.nikhil.yt.constants.MiniPlayerStyle
+import com.nikhil.yt.constants.MiniPlayerStyleKey
 import com.nikhil.yt.constants.CropThumbnailToSquareKey
 import com.nikhil.yt.db.entities.ArtistEntity
 import com.nikhil.yt.extensions.togglePlayPause
 import com.nikhil.yt.models.MediaMetadata
 import com.nikhil.yt.utils.rememberPreference
+import com.nikhil.yt.utils.rememberEnumPreference
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
@@ -97,27 +96,38 @@ fun MiniPlayer(
     modifier: Modifier = Modifier,
     pureBlack: Boolean,
 ) {
-    val useNewMiniPlayerDesign by rememberPreference(UseNewMiniPlayerDesignKey, true)
+    val miniPlayerStyle by rememberEnumPreference(MiniPlayerStyleKey, defaultValue = MiniPlayerStyle.SLEEK)
 
-    if (useNewMiniPlayerDesign) {
-        NewMiniPlayer(
-            position = position,
-            duration = duration,
-            modifier = modifier,
-            pureBlack = pureBlack
-        )
-    } else {
-        LegacyMiniPlayer(
-            position = position,
-            duration = duration,
-            modifier = modifier,
-            pureBlack = pureBlack
-        )
+    when (miniPlayerStyle) {
+        MiniPlayerStyle.ORDINARY -> {
+            LegacyMiniPlayer(
+                position = position,
+                duration = duration,
+                modifier = modifier,
+                pureBlack = pureBlack
+            )
+        }
+        MiniPlayerStyle.FLOATING -> {
+            FloatingMiniPlayer(
+                position = position,
+                duration = duration,
+                modifier = modifier,
+                pureBlack = pureBlack
+            )
+        }
+        MiniPlayerStyle.SLEEK -> {
+            SleekMiniPlayer(
+                position = position,
+                duration = duration,
+                modifier = modifier,
+                pureBlack = pureBlack
+            )
+        }
     }
 }
 
 @Composable
-private fun NewMiniPlayer(
+private fun FloatingMiniPlayer(
     position: Long,
     duration: Long,
     modifier: Modifier = Modifier,
@@ -155,8 +165,55 @@ private fun NewMiniPlayer(
                     shape = RoundedCornerShape(32.dp)
                 )
         ) {
-            FloatingMiniPlayerContent(
+            NewMiniPlayerContent(
                 pureBlack = pureBlack,
+                position = position,
+                duration = duration,
+                playerConnection = playerConnection
+            )
+        }
+    }
+}
+
+@Composable
+private fun SleekMiniPlayer(
+    position: Long,
+    duration: Long,
+    modifier: Modifier = Modifier,
+    pureBlack: Boolean,
+) {
+    val playerConnection = LocalPlayerConnection.current ?: return
+    val layoutDirection = LocalLayoutDirection.current
+    val coroutineScope = rememberCoroutineScope()
+    val swipeSensitivity by rememberPreference(SwipeSensitivityKey, 0.73f)
+    val swipeThumbnail by rememberPreference(com.nikhil.yt.constants.SwipeThumbnailKey, true)
+
+    SwipeableMiniPlayerBox(
+        modifier = modifier,
+        swipeSensitivity = swipeSensitivity,
+        swipeThumbnail = swipeThumbnail,
+        playerConnection = playerConnection,
+        layoutDirection = layoutDirection,
+        coroutineScope = coroutineScope,
+        pureBlack = pureBlack,
+        useLegacyBackground = false
+    ) { offsetX ->
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .offset { IntOffset(offsetX.roundToInt(), 0) }
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                )
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                    shape = RoundedCornerShape(16.dp)
+                )
+        ) {
+            SleekMiniPlayerContent(
                 position = position,
                 duration = duration,
                 playerConnection = playerConnection
@@ -178,7 +235,6 @@ private fun LegacyMiniPlayer(
     val error by playerConnection.error.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
-    val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
     val isLoading = playbackState == STATE_BUFFERING
     val layoutDirection = LocalLayoutDirection.current
     val coroutineScope = rememberCoroutineScope()
@@ -256,7 +312,7 @@ private fun LegacyMiniPlayer(
                                 if (shouldChangeSong) {
                                     val isRightSwipe = currentOffset > 0
 
-                                    if (isRightSwipe && canSkipPrevious) {
+                                    if (isRightSwipe && playerConnection.player.previousMediaItemIndex != -1) {
                                         playerConnection.player.seekToPreviousMediaItem()
                                         if (com.nikhil.yt.ui.screens.settings.DiscordPresenceManager.isRunning()) {
                                             try { com.nikhil.yt.ui.screens.settings.DiscordPresenceManager.restart() } catch (_: Exception) {}
@@ -477,154 +533,3 @@ private fun LegacyMiniMediaInfo(
         }
     }
 }
-
-@Composable
-private fun FloatingMiniPlayerContent(
-    pureBlack: Boolean,
-    position: Long,
-    duration: Long,
-    playerConnection: PlayerConnection
-) {
-    val isPlaying by playerConnection.isPlaying.collectAsState()
-    val playbackState by playerConnection.playbackState.collectAsState()
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
-    val isLoading = playbackState == androidx.media3.common.Player.STATE_BUFFERING
-    val currentSong by playerConnection.currentSong.collectAsState(initial = null)
-    val isLiked = currentSong?.song?.liked == true
-    val database = LocalDatabase.current
-    val firstArtist = mediaMetadata?.artists?.firstOrNull()
-    val libraryArtist by remember(firstArtist?.id) {
-        firstArtist?.id?.let { database.artist(it) } ?: kotlinx.coroutines.flow.flowOf(null)
-    }.collectAsState(initial = null)
-    val isSubscribed = libraryArtist?.artist?.bookmarkedAt != null
-
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.size(52.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            androidx.compose.material3.CircularProgressIndicator(
-                progress = { (position.toFloat() / duration.coerceAtLeast(1L)).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                strokeWidth = 2.dp
-            )
-
-            coil3.compose.AsyncImage(
-                model = mediaMetadata?.thumbnailUrl,
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .clickable { playerConnection.player.togglePlayPause() }
-            )
-
-            if (!isPlaying || isLoading) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                        .clickable { playerConnection.player.togglePlayPause() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isLoading) {
-                        com.nikhil.yt.ui.component.VeluneLoader(size = 20.dp)
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.play),
-                            contentDescription = "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = mediaMetadata?.title ?: "Unknown Song",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee()
-            )
-            Text(
-                text = mediaMetadata?.artists?.joinToString { it.name } ?: "Unknown Artist",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee()
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(end = 4.dp)
-        ) {
-            val buttonModifier = Modifier
-                .size(36.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), CircleShape)
-                .clip(CircleShape)
-
-            Box(
-                modifier = buttonModifier.clickable {
-                    firstArtist?.let { artistInfo ->
-                        artistInfo.id?.let { artistId ->
-                            database.transaction {
-                                val artist = libraryArtist?.artist
-                                if (artist != null) {
-                                    update(artist.toggleLike())
-                                } else {
-                                    insert(
-                                        ArtistEntity(
-                                            id = artistId,
-                                            name = artistInfo.name,
-                                            channelId = null,
-                                            thumbnailUrl = null,
-                                        ).toggleLike()
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(if (isSubscribed) R.drawable.subscribed else R.drawable.person),
-                    contentDescription = "Artist",
-                    tint = if (isSubscribed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Box(
-                modifier = buttonModifier.clickable { playerConnection.toggleLike() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),
-                    contentDescription = "Like",
-                    tint = if (isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-    }
-}
-
-

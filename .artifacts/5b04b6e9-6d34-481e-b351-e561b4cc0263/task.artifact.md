@@ -1,0 +1,6 @@
+- [ ] Implement weighted color scoring and anti-logo filter in `PlayerColorExtractor.kt`
+- [ ] Align `Theme.kt` with new color extraction heuristics
+- [ ] Update `WalkmanPlayerContent` parameters and add navigation in `WalkmanPlayer.kt`
+- [ ] Restore compact spacing in `WalkmanPlayer.kt`
+- [ ] Pass `playerBottomSheetState` from `Player.kt`
+- [ ] Verify build and visual accuracy

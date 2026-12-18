@@ -97,16 +97,12 @@ class SyncUtils @Inject constructor(
                 }
                 
                 supervisorScope {
-                    syncLikedSongs()
-                    syncLibrarySongs()
-
-                    listOf(
-                        async { syncLikedAlbums() },
-                        async { syncArtistsSubscriptions() },
-                    ).awaitAll()
-                    
-                    syncSavedPlaylists()
-                    syncAutoSyncPlaylists()
+                    runCatching { syncLikedSongs() }.onFailure { Timber.e(it, "Error syncing liked songs") }
+                    runCatching { syncLibrarySongs() }.onFailure { Timber.e(it, "Error syncing library songs") }
+                    runCatching { syncLikedAlbums() }.onFailure { Timber.e(it, "Error syncing liked albums") }
+                    runCatching { syncArtistsSubscriptions() }.onFailure { Timber.e(it, "Error syncing artist subscriptions") }
+                    runCatching { syncSavedPlaylists() }.onFailure { Timber.e(it, "Error syncing saved playlists") }
+                    runCatching { syncAutoSyncPlaylists() }.onFailure { Timber.e(it, "Error syncing auto-sync playlists") }
                 }
             }
         } catch (e: Exception) {

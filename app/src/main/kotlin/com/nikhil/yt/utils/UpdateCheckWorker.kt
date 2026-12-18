@@ -13,7 +13,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import com.nikhil.yt.BuildConfig
 import com.nikhil.yt.constants.EnableUpdateNotificationKey
 import com.nikhil.yt.constants.UpdateChannel
 import com.nikhil.yt.constants.UpdateChannelKey
@@ -38,9 +37,9 @@ class UpdateCheckWorker(
 
             if (updateChannel == UpdateChannel.NIGHTLY) return Result.success()
 
-            Updater.getLatestVersionName().onSuccess { latestVersion ->
-                if (latestVersion != BuildConfig.VERSION_NAME) {
-                    UpdateNotificationManager.notifyIfNewVersion(applicationContext, latestVersion)
+            Updater.checkForUpdate(force = false).onSuccess { result ->
+                if (result.isUpdateAvailable) {
+                    UpdateNotificationManager.notifyIfNewVersion(applicationContext, result.latestVersion ?: "")
                 }
             }
 

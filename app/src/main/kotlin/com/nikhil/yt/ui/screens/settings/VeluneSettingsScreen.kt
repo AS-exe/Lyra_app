@@ -79,6 +79,8 @@ fun VeluneSettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { navController.navigate("settings/updates") }
                         .padding(vertical = 16.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -91,16 +93,16 @@ fun VeluneSettingsScreen(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_velune_concept),
-                            contentDescription = "Velune Logo",
+                            contentDescription = "Lyra Logo",
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(12.dp)
                         )
                     }
                     Spacer(Modifier.width(16.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Velune",
+                            text = "Lyra",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Normal
                         )
@@ -111,6 +113,12 @@ fun VeluneSettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Icon(
+                        painter = painterResource(R.drawable.navigate_next),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -163,7 +171,7 @@ fun VeluneSettingsScreen(
                 )
             }
 
-            item {
+           /* item {
                 SettingsItemScreenshotStyle(
                     icon = painterResource(R.drawable.discord),
                     title = "Discord",
@@ -177,7 +185,7 @@ fun VeluneSettingsScreen(
                     title = "Integration",
                     onClick = { navController.navigate("settings/integration") }
                 )
-            }
+            } */
 
             item {
                 SettingsItemScreenshotStyle(

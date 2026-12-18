@@ -54,6 +54,16 @@ fun Queue.toPersistQueue(
                 )
             )
         }
+        is SmartRadioQueue -> {
+            PersistQueue(
+                title = title,
+                items = items,
+                mediaItemIndex = mediaItemIndex,
+                position = position,
+                queueType = QueueType.SMART_RADIO,
+                queueData = QueueData.SmartRadioData(seedId = this.seed.id)
+            )
+        }
         is LocalAlbumRadio -> {
             // Since albumWithSongs and startIndex are private, we'll store a simplified version
             PersistQueue(
@@ -111,6 +121,16 @@ fun PersistQueue.toQueue(): Queue {
                 items = items.map { it.toMediaItem() },
                 startIndex = mediaItemIndex,
                 position = position
+            )
+        }
+        is QueueType.SMART_RADIO -> {
+            val seedId = (queueData as? QueueData.SmartRadioData)?.seedId
+            val seedMeta = items.firstOrNull { it.id == seedId } ?: items.firstOrNull() ?: return ListQueue(title, emptyList())
+            SmartRadioQueue(
+                seed = seedMeta,
+                restoredItems = items.map { it.toMediaItem() },
+                restoredIndex = mediaItemIndex,
+                restoredPosition = position
             )
         }
     }

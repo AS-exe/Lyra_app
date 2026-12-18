@@ -105,7 +105,8 @@ object YTPlayerUtils {
         if (httpStatusCode != 403 && httpStatusCode != 429) return
         val normalizedClientKey = normalizeStreamClientKey(clientKey)
         if (normalizedClientKey.isEmpty()) return
-        failedStreamClientsUntil[normalizedClientKey] =
+        val key = buildFailedClientKey(videoId, clientKey ?: "")
+        failedStreamClientsUntil[key] =
             System.currentTimeMillis() + FAILED_CLIENT_BACKOFF_MS
     }
 
@@ -113,9 +114,10 @@ object YTPlayerUtils {
         val normalizedClientKey = normalizeStreamClientKey(clientKey)
         if (normalizedClientKey.isEmpty()) return false
 
-        val until = failedStreamClientsUntil[normalizedClientKey] ?: return false
+        val key = buildFailedClientKey(videoId, clientKey ?: "")
+        val until = failedStreamClientsUntil[key] ?: return false
         if (until <= System.currentTimeMillis()) {
-            failedStreamClientsUntil.remove(normalizedClientKey)
+            failedStreamClientsUntil.remove(key)
             return false
         }
         return true
@@ -369,9 +371,9 @@ object YTPlayerUtils {
             )
         }
 
+        val effectiveExpiresInSeconds = streamExpiresInSeconds ?: 43200
         if (streamExpiresInSeconds == null) {
-            Timber.tag(logTag).e("Missing stream expire time")
-            throw Exception("Missing stream expire time")
+            Timber.tag(logTag).w("Missing stream expire time, defaulting to 12 hours")
         }
 
         if (format == null) {
@@ -389,7 +391,7 @@ object YTPlayerUtils {
         streamUrlCache[buildCacheKey(videoId, format.itag)] =
             CachedStreamUrl(
                 url = streamUrl,
-                expiresAtMs = System.currentTimeMillis() + (streamExpiresInSeconds * 1000L),
+                expiresAtMs = System.currentTimeMillis() + (effectiveExpiresInSeconds * 1000L),
             )
 
         return PlaybackData(
@@ -398,7 +400,7 @@ object YTPlayerUtils {
             playbackTracking,
             format,
             streamUrl,
-            streamExpiresInSeconds,
+            effectiveExpiresInSeconds,
         )
     }
     /**

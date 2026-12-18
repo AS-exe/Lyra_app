@@ -48,7 +48,6 @@ class TogetherOnlineHost(
     private val hostDisplayName: String,
     initialSettings: TogetherRoomSettings,
     clientId: String = UUID.randomUUID().toString(),
-    private val bearerToken: String? = null,
 ) {
     private val client =
         HttpClient(OkHttp) {
@@ -75,7 +74,6 @@ class TogetherOnlineHost(
     private var hostParticipantId: String? = null
 
     private val clientId = clientId.trim().ifBlank { UUID.randomUUID().toString() }.take(64)
-    private val normalizedBearerToken: String? = bearerToken?.trim()?.takeIf { it.isNotBlank() }
 
     private data class Guest(
         val participantId: String,
@@ -100,19 +98,13 @@ class TogetherOnlineHost(
         val trimmed = wsUrl.trim()
         val urls = listOfNotNull(trimmed, alternateWebSocketSchemeOrNull(trimmed)).distinct()
 
-        val token = normalizedBearerToken
-        if (token == null) {
-            onEvent?.invoke(TogetherServerEvent.Error("Together token is missing"))
-            return
-        }
-
         var lastError: Throwable? = null
         for (candidate in urls) {
             try {
                 client.webSocket(
                     urlString = candidate,
                     request = {
-                        header("Authorization", "Bearer $token")
+                        header("User-Agent", "Velune")
                     },
                 ) {
                     session = this

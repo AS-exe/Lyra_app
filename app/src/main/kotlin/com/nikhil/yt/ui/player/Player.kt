@@ -41,7 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,7 +54,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
@@ -96,10 +96,11 @@ import com.nikhil.yt.constants.PlayerCustomContrastKey
 import com.nikhil.yt.constants.PlayerCustomImageUriKey
 import com.nikhil.yt.constants.PlayerDesignStyle
 import com.nikhil.yt.constants.PlayerDesignStyleKey
+import com.nikhil.yt.constants.MiniPlayerStyle
+import com.nikhil.yt.constants.MiniPlayerStyleKey
 import com.nikhil.yt.constants.QueuePeekHeight
 import com.nikhil.yt.constants.SliderStyle
 import com.nikhil.yt.constants.SliderStyleKey
-import com.nikhil.yt.constants.UseNewMiniPlayerDesignKey
 import com.nikhil.yt.extensions.metadata
 import com.nikhil.yt.extensions.togglePlayPause
 import com.nikhil.yt.innertube.toHighResThumbnail
@@ -139,17 +140,17 @@ fun BottomSheetPlayer(
 
     val playerDesignStyle by rememberEnumPreference(
         key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V3
+        defaultValue = PlayerDesignStyle.V6
     )
 
-    val (useNewMiniPlayerDesign) = rememberPreference(
-        UseNewMiniPlayerDesignKey,
-        defaultValue = true
+    val miniPlayerStyle by rememberEnumPreference(
+        key = MiniPlayerStyleKey,
+        defaultValue = MiniPlayerStyle.SLEEK
     )
 
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
-        defaultValue = PlayerBackgroundStyle.COLORING
+        defaultValue = PlayerBackgroundStyle.GRADIENT
     )
 
     val (playerCustomImageUri) = rememberPreference(PlayerCustomImageUriKey, "")
@@ -187,7 +188,7 @@ fun BottomSheetPlayer(
                 if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
             useDarkTheme && pureBlack
         }
-    if (useNewMiniPlayerDesign) {
+    if (miniPlayerStyle != MiniPlayerStyle.ORDINARY) {
         if (useBlackBackground && state.value > state.collapsedBound) {
             val progress =
                 ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
@@ -262,7 +263,13 @@ fun BottomSheetPlayer(
     }
 
     LaunchedEffect(mediaMetadata?.id, playerBackground) {
-        if (playerBackground == PlayerBackgroundStyle.GRADIENT || playerBackground == PlayerBackgroundStyle.COLORING || playerBackground == PlayerBackgroundStyle.BLUR_GRADIENT || playerBackground == PlayerBackgroundStyle.GLOW || playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
+        if (playerDesignStyle == PlayerDesignStyle.V6 ||
+            playerBackground == PlayerBackgroundStyle.GRADIENT ||
+            playerBackground == PlayerBackgroundStyle.COLORING ||
+            playerBackground == PlayerBackgroundStyle.BLUR_GRADIENT ||
+            playerBackground == PlayerBackgroundStyle.GLOW ||
+            playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED
+        ) {
             val currentMetadata = mediaMetadata
             if (currentMetadata != null && currentMetadata.thumbnailUrl != null) {
                 val cachedColors = gradientColorsCache[currentMetadata.id]
@@ -318,32 +325,27 @@ fun BottomSheetPlayer(
 
     state.expandedBound / 3
 
-    val TextBackgroundColor =
+    val backgroundLuminance = remember(gradientColors, playerBackground) {
+        if (playerBackground == PlayerBackgroundStyle.DEFAULT) 0f
+        else gradientColors.firstOrNull()?.luminance() ?: 0f
+    }
+
+    val isBright = backgroundLuminance > 0.5f
+
+    val textBackgroundColor =
         when (playerBackground) {
             PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.onBackground
-            PlayerBackgroundStyle.BLUR -> Color.White
-            PlayerBackgroundStyle.GRADIENT -> Color.White
-            PlayerBackgroundStyle.COLORING -> Color.White
-            PlayerBackgroundStyle.BLUR_GRADIENT -> Color.White
-            PlayerBackgroundStyle.GLOW -> Color.White
-            PlayerBackgroundStyle.GLOW_ANIMATED -> Color.White
-            PlayerBackgroundStyle.CUSTOM -> Color.White
+            else -> if (isBright) Color.Black else Color.White
         }
 
     val icBackgroundColor =
         when (playerBackground) {
             PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
-            PlayerBackgroundStyle.BLUR -> Color.Black
-            PlayerBackgroundStyle.GRADIENT -> Color.Black
-            PlayerBackgroundStyle.COLORING -> Color.Black
-            PlayerBackgroundStyle.BLUR_GRADIENT -> Color.Black
-            PlayerBackgroundStyle.GLOW -> Color.Black
-            PlayerBackgroundStyle.GLOW_ANIMATED -> Color.Black
-            PlayerBackgroundStyle.CUSTOM -> Color.Black
+            else -> if (isBright) Color.White else Color.Black
         }
 
     val (textButtonColor, iconButtonColor) = when (playerButtonsStyle) {
-        PlayerButtonsStyle.DEFAULT -> Pair(TextBackgroundColor, icBackgroundColor)
+        PlayerButtonsStyle.DEFAULT -> Pair(textBackgroundColor, icBackgroundColor)
         PlayerButtonsStyle.SECONDARY -> Pair(
             MaterialTheme.colorScheme.secondary,
             MaterialTheme.colorScheme.onSecondary
@@ -429,7 +431,7 @@ fun BottomSheetPlayer(
                         steps = (120 - 5) / 5 - 1,
                     )
 
-                    OutlinedIconButton(
+                    OutlinedButton(
                         onClick = {
                             showSleepTimerDialog = false
                             playerConnection.service.sleepTimer.start(-1)
@@ -584,7 +586,7 @@ fun BottomSheetPlayer(
                 canSkipNext = canSkipNext,
                 textButtonColor = textButtonColor,
                 iconButtonColor = iconButtonColor,
-                textBackgroundColor = TextBackgroundColor,
+                textBackgroundColor = textBackgroundColor,
                 icBackgroundColor = icBackgroundColor,
                 sliderPosition = sliderPosition,
                 position = position,
@@ -625,7 +627,25 @@ fun BottomSheetPlayer(
                             sliderPosition = sliderPosition,
                             positionMs = position,
                             durationMs = duration,
-                            textColor = TextBackgroundColor,
+                            textColor = textBackgroundColor,
+                            buttonColor = textButtonColor,
+                            buttonIconColor = iconButtonColor,
+                            liked = currentSongLiked,
+                            playerConnection = playerConnection,
+                            onToggleLike = playerConnection::toggleLike,
+                            context = context,
+                            bottomPadding = dynamicQueuePeekHeight
+                        )
+                    }
+
+                } else if (playerDesignStyle == PlayerDesignStyle.V6) {
+                    enrichedMetadata?.let { metadata ->
+                        WalkmanPlayerContent(
+                            mediaMetadata = metadata,
+                            sliderPosition = sliderPosition,
+                            positionMs = position,
+                            durationMs = duration,
+                            textColor = textBackgroundColor,
                             liked = currentSongLiked,
                             playerConnection = playerConnection,
                             onToggleLike = playerConnection::toggleLike,
@@ -643,12 +663,15 @@ fun BottomSheetPlayer(
                                     )
                                 }
                             },
-                            context = context,
-                            bottomPadding = dynamicQueuePeekHeight
-
+                            onShowLyrics = { lyricsSheetState.expandSoft() },
+                            onSleepTimerClick = { showSleepTimerDialog = true },
+                            navController = navController,
+                            bottomPadding = dynamicQueuePeekHeight,
+                            playerBackground = playerBackground,
+                            gradientColors = gradientColors,
+                            playerBottomSheetState = state
                         )
                     }
-
                 } else {
                     Row(
                         modifier =
@@ -699,7 +722,25 @@ fun BottomSheetPlayer(
                             sliderPosition = sliderPosition,
                             positionMs = position,
                             durationMs = duration,
-                            textColor = TextBackgroundColor,
+                            textColor = textBackgroundColor,
+                            buttonColor = textButtonColor,
+                            buttonIconColor = iconButtonColor,
+                            liked = currentSongLiked,
+                            playerConnection = playerConnection,
+                            onToggleLike = playerConnection::toggleLike,
+                            context = context,
+                            bottomPadding = dynamicQueuePeekHeight
+                        )
+                    }
+
+                } else if (playerDesignStyle == PlayerDesignStyle.V6) {
+                    enrichedMetadata?.let { metadata ->
+                        WalkmanPlayerContent(
+                            mediaMetadata = metadata,
+                            sliderPosition = sliderPosition,
+                            positionMs = position,
+                            durationMs = duration,
+                            textColor = textBackgroundColor,
                             liked = currentSongLiked,
                             playerConnection = playerConnection,
                             onToggleLike = playerConnection::toggleLike,
@@ -717,12 +758,15 @@ fun BottomSheetPlayer(
                                     )
                                 }
                             },
-                            context = context,
-                            bottomPadding = dynamicQueuePeekHeight
-
+                            onShowLyrics = { lyricsSheetState.expandSoft() },
+                            onSleepTimerClick = { showSleepTimerDialog = true },
+                            navController = navController,
+                            bottomPadding = dynamicQueuePeekHeight,
+                            playerBackground = playerBackground,
+                            gradientColors = gradientColors,
+                            playerBottomSheetState = state
                         )
                     }
-
                 } else {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -776,7 +820,7 @@ fun BottomSheetPlayer(
                     MaterialTheme.colorScheme.surfaceContainer
                 },
             onBackgroundColor = queueOnBackgroundColor,
-            TextBackgroundColor = TextBackgroundColor,
+            textBackgroundColor = textBackgroundColor,
             textButtonColor = textButtonColor,
             iconButtonColor = iconButtonColor,
             onShowLyrics = { lyricsSheetState.expandSoft() },
@@ -819,11 +863,11 @@ private fun MetroPlayerContent(
     positionMs: Long,
     durationMs: Long,
     textColor: Color,
+    buttonColor: Color,
+    buttonIconColor: Color,
     liked: Boolean,
     playerConnection: com.nikhil.yt.playback.PlayerConnection,
     onToggleLike: () -> Unit,
-    onExpandQueue: () -> Unit,
-    onMenuClick: () -> Unit,
     context: Context,
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
@@ -922,14 +966,14 @@ private fun MetroPlayerContent(
                         }; context.startActivity(android.content.Intent.createChooser(intent, null))
                     },
                     shape = androidx.compose.foundation.shape.CircleShape,
-                    color = Color.White,
+                    color = buttonColor,
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(R.drawable.share),
                             contentDescription = "Share",
-                            tint = Color.Black,
+                            tint = buttonIconColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -938,18 +982,19 @@ private fun MetroPlayerContent(
                 Surface(
                     onClick = onToggleLike,
                     shape = androidx.compose.foundation.shape.CircleShape,
-                    color = Color.White,
+                    color = buttonColor,
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painterResource(if (liked) R.drawable.favorite else R.drawable.favorite_border),
                             contentDescription = "Like",
-                            tint = if (liked) MaterialTheme.colorScheme.error else Color.Black,
+                            tint = if (liked) MaterialTheme.colorScheme.error else buttonIconColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -1035,7 +1080,7 @@ private fun MetroPlayerContent(
                         } else playerConnection.player.togglePlayPause()
                     },
                     shape = RoundedCornerShape(50),
-                    color = Color.White,
+                    color = buttonColor,
                     interactionSource = playInteractionSource,
                     modifier = Modifier
                         .weight(1f)
@@ -1051,18 +1096,19 @@ private fun MetroPlayerContent(
                             Icon(
                                 painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
                                 contentDescription = "Play",
-                                tint = Color.Black,
+                                tint = buttonIconColor,
                                 modifier = Modifier.size(28.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (isPlaying) "Pause" else "Play",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = Color.Black
+                                color = buttonIconColor
                             )
                         }
                     }
                 }
+
                 Surface(
                     onClick = playerConnection::seekToNext,
                     shape = RoundedCornerShape(50),

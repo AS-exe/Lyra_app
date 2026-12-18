@@ -334,7 +334,7 @@ fun PlayerMenu(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
             val thumb = mediaMetadata.thumbnailUrl
             if (thumb.isNullOrBlank()) {
@@ -396,7 +396,7 @@ fun PlayerMenu(
     }
 
     if (isQueueTrigger != true) {
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         PlayerVolumeCard(
             volume = playerVolume.value,
@@ -404,7 +404,7 @@ fun PlayerMenu(
         )
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(10.dp))
 
     val configuration = LocalConfiguration.current
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -426,7 +426,7 @@ fun PlayerMenu(
                             Icon(
                                 painter = painterResource(R.drawable.radio),
                                 contentDescription = null,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(24.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
@@ -442,7 +442,7 @@ fun PlayerMenu(
                             Icon(
                                 painter = painterResource(R.drawable.playlist_add),
                                 contentDescription = null,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(24.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
@@ -454,7 +454,7 @@ fun PlayerMenu(
                             Icon(
                                 painter = painterResource(R.drawable.link),
                                 contentDescription = null,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(24.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
@@ -477,7 +477,7 @@ fun PlayerMenu(
                             Icon(
                                 painter = painterResource(R.drawable.fire),
                                 contentDescription = null,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(24.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
@@ -489,15 +489,15 @@ fun PlayerMenu(
                         }
                     )
                 ),
-                modifier = Modifier.padding(vertical = 4.dp)
+                modifier = Modifier.padding(vertical = 2.dp)
             )
         }
         item {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
         if (splitArtists.isNotEmpty() || mediaMetadata.album != null) {
             item {
-                MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
+                MenuSurfaceSection(modifier = Modifier.padding(vertical = 4.dp)) {
                     Column {
                         if (splitArtists.isNotEmpty()) {
                             ListItem(
@@ -551,13 +551,13 @@ fun PlayerMenu(
                 }
             }
             item {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
         item {
             when (download?.state) {
                 Download.STATE_COMPLETED -> {
-                    MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
+                    MenuSurfaceSection(modifier = Modifier.padding(vertical = 4.dp)) {
                         ListItem(
                         headlineContent = {
                             Text(
@@ -585,7 +585,7 @@ fun PlayerMenu(
                     }
                 }
                 Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {
-                    MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
+                    MenuSurfaceSection(modifier = Modifier.padding(vertical = 4.dp)) {
                         ListItem(
                         headlineContent = { Text(text = stringResource(R.string.downloading)) },
                         leadingContent = {
@@ -604,7 +604,7 @@ fun PlayerMenu(
                     }
                 }
                 else -> {
-                    MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
+                    MenuSurfaceSection(modifier = Modifier.padding(vertical = 4.dp)) {
                         ListItem(
                         headlineContent = { Text(text = stringResource(R.string.action_download)) },
                         leadingContent = {
@@ -637,7 +637,7 @@ fun PlayerMenu(
             }
         }
         item {
-            MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
+            MenuSurfaceSection(modifier = Modifier.padding(vertical = 4.dp)) {
                 Column {
                     ListItem(
                         headlineContent = { Text(text = stringResource(R.string.details)) },
@@ -718,8 +718,8 @@ private fun PlayerVolumeCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -775,7 +775,7 @@ private fun VolumeSliderL(
             },
             onValueChangeFinished = { isDragging = false },
             valueRange = 0f..1f,
-            modifier = Modifier.height(56.dp),
+            modifier = Modifier.height(48.dp),
             thumb = {
                 Icon(
                     painter = painterResource(insetIcon),
@@ -1198,6 +1198,14 @@ fun EqualizerDialog(
 
     val (customProfilesJson, setCustomProfilesJson) = rememberPreference(EqualizerCustomProfilesJsonKey, defaultValue = "")
 
+    var selectedDeviceType by rememberSaveable {
+        mutableStateOf(
+            EqProfile.PresetCategories.find { category ->
+                category.presets.any { it.id == selectedProfileId }
+            }?.type
+        )
+    }
+
     val caps = eqCapabilities
     val bandCount = caps?.bandCount ?: 0
     val minMb = caps?.minBandLevelMb ?: -1500
@@ -1443,7 +1451,7 @@ fun EqualizerDialog(
                             .padding(horizontal = 16.dp)
                             .padding(bottom = 24.dp),
                 ) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     if (caps == null || bandCount <= 0) {
                         Surface(
@@ -1472,6 +1480,77 @@ fun EqualizerDialog(
                         Spacer(Modifier.height(24.dp))
                         return@Column
                     }
+
+                    EqSection(
+                        title = stringResource(R.string.eq_headphones),
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                            ) {
+                                EqProfile.PresetCategories.forEach { category ->
+                                    val name = when (category.type) {
+                                        EqProfile.Companion.DeviceType.InEar -> stringResource(R.string.eq_in_ear)
+                                        EqProfile.Companion.DeviceType.OverHead -> stringResource(R.string.eq_over_head)
+                                        EqProfile.Companion.DeviceType.TWS -> stringResource(R.string.eq_tws)
+                                    }
+                                    FilterChip(
+                                        selected = selectedDeviceType == category.type,
+                                        onClick = { selectedDeviceType = category.type },
+                                        label = { Text(text = name) },
+                                        colors =
+                                            FilterChipDefaults.filterChipColors(
+                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            ),
+                                        border = null,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                            }
+
+                            val activeCategory = EqProfile.PresetCategories.find { it.type == selectedDeviceType }
+                            if (activeCategory != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                ) {
+                                    activeCategory.presets.forEach { profile ->
+                                        val name = when {
+                                            profile.id.endsWith(":balanced") -> stringResource(R.string.eq_balanced)
+                                            profile.id.endsWith(":bass") -> stringResource(R.string.eq_bass_boost_preset)
+                                            profile.id.endsWith(":vocal") -> stringResource(R.string.eq_vocal)
+                                            profile.id.endsWith(":clarity") -> stringResource(R.string.eq_clarity)
+                                            profile.id.endsWith(":sport") -> stringResource(R.string.eq_sport)
+                                            else -> profile.name
+                                        }
+                                        FilterChip(
+                                            selected = selectedProfileId == profile.id,
+                                            onClick = {
+                                                playerConnection.service.applyBuiltInEqProfile(profile)
+                                                setSelectedProfileId(profile.id)
+                                            },
+                                            label = { Text(text = name) },
+                                            colors =
+                                                FilterChipDefaults.filterChipColors(
+                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                ),
+                                            border = null,
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
 
                     EqSection(
                         title = stringResource(R.string.eq_presets),
@@ -1529,7 +1608,7 @@ fun EqualizerDialog(
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     EqSection(
                         title = stringResource(R.string.eq_profiles),
@@ -1542,6 +1621,26 @@ fun EqualizerDialog(
                         val subtitle =
                             when {
                                 selectedProfileId == "flat" -> stringResource(R.string.eq_flat)
+                                selectedProfileId.startsWith("builtin:") -> {
+                                    val profile = EqProfile.PresetCategories.flatMap { it.presets }.find { it.id == selectedProfileId }
+                                    val category = EqProfile.PresetCategories.find { cat -> cat.presets.any { it.id == selectedProfileId } }
+                                    if (profile != null && category != null) {
+                                        val catName = when (category.type) {
+                                            EqProfile.Companion.DeviceType.InEar -> stringResource(R.string.eq_in_ear)
+                                            EqProfile.Companion.DeviceType.OverHead -> stringResource(R.string.eq_over_head)
+                                            EqProfile.Companion.DeviceType.TWS -> stringResource(R.string.eq_tws)
+                                        }
+                                        val preName = when {
+                                            profile.id.endsWith(":balanced") -> stringResource(R.string.eq_balanced)
+                                            profile.id.endsWith(":bass") -> stringResource(R.string.eq_bass_boost_preset)
+                                            profile.id.endsWith(":vocal") -> stringResource(R.string.eq_vocal)
+                                            profile.id.endsWith(":clarity") -> stringResource(R.string.eq_clarity)
+                                            profile.id.endsWith(":sport") -> stringResource(R.string.eq_sport)
+                                            else -> profile.name
+                                        }
+                                        "$catName: $preName"
+                                    } else stringResource(R.string.eq_headphones)
+                                }
                                 selectedProfileId.startsWith("system:") -> stringResource(R.string.eq_system_preset)
                                 activeProfile != null -> activeProfile.name
                                 else -> stringResource(R.string.eq_manual)
@@ -1576,7 +1675,7 @@ fun EqualizerDialog(
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     EqSection(
                         title = stringResource(R.string.eq_bands),
@@ -1601,7 +1700,7 @@ fun EqualizerDialog(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
                             ) {
                                 Text(
                                     text = label,
@@ -1642,7 +1741,7 @@ fun EqualizerDialog(
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     EqSection(title = stringResource(R.string.eq_output_gain)) {
                         EqToggleSliderRow(
@@ -1663,7 +1762,7 @@ fun EqualizerDialog(
                         )
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     EqSection(title = stringResource(R.string.eq_bass_boost)) {
                         EqToggleSliderRow(
@@ -1684,7 +1783,7 @@ fun EqualizerDialog(
                         )
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     EqSection(title = stringResource(R.string.eq_virtualizer)) {
                         EqToggleSliderRow(
@@ -1716,25 +1815,28 @@ private fun EqSection(
     trailing: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(24.dp),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
     ) {
-        Column(modifier = Modifier.padding(vertical = 16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                trailing?.invoke()
-            }
-            content()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            trailing?.invoke()
         }
+        Spacer(Modifier.height(2.dp))
+        content()
     }
 }
 
@@ -1751,7 +1853,7 @@ private fun EqToggleSliderRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
         Switch(
             checked = enabled,

@@ -157,7 +157,7 @@ fun Queue(
     modifier: Modifier = Modifier,
     backgroundColor: Color,
     onBackgroundColor: Color,
-    TextBackgroundColor: Color,
+    textBackgroundColor: Color,
     textButtonColor: Color,
     iconButtonColor: Color,
     onShowLyrics: () -> Unit = {},
@@ -201,7 +201,7 @@ fun Queue(
 
     val playerDesignStyle by rememberEnumPreference(
         key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V3
+        defaultValue = PlayerDesignStyle.V6
     )
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -245,7 +245,7 @@ fun Queue(
                     QueueCollapsedContentV2(
                         showCodecOnPlayer = showCodecOnPlayer,
                         currentFormat = currentFormat,
-                        textBackgroundColor = TextBackgroundColor,
+                        textBackgroundColor = textBackgroundColor,
                         textButtonColor = textButtonColor,
                         iconButtonColor = iconButtonColor,
                         sleepTimerEnabled = sleepTimerEnabled,
@@ -281,12 +281,18 @@ fun Queue(
                         }
                     )
                 }
+                
+                PlayerDesignStyle.V6 -> {
+                    // Walkman Style (V6) handles its own controls.
+                    // Returning a minimal container or empty box.
+                    Box(modifier = Modifier.height(0.dp))
+                }
 
                 PlayerDesignStyle.V3 -> {
                     QueueCollapsedContentV3(
                         showCodecOnPlayer = showCodecOnPlayer,
                         currentFormat = currentFormat,
-                        textBackgroundColor = TextBackgroundColor,
+                        textBackgroundColor = textBackgroundColor,
                         sleepTimerEnabled = sleepTimerEnabled,
                         sleepTimerTimeLeft = sleepTimerTimeLeft,
                         onExpandQueue = { state.expandSoft() },
@@ -322,7 +328,7 @@ fun Queue(
                     QueueCollapsedContentV4(
                         showCodecOnPlayer = showCodecOnPlayer,
                         currentFormat = currentFormat,
-                        textBackgroundColor = TextBackgroundColor,
+                        textBackgroundColor = textBackgroundColor,
                         textButtonColor = textButtonColor,
                         iconButtonColor = iconButtonColor,
                         sleepTimerEnabled = sleepTimerEnabled,
@@ -344,7 +350,7 @@ fun Queue(
                     QueueCollapsedContentV1(
                         showCodecOnPlayer = showCodecOnPlayer,
                         currentFormat = currentFormat,
-                        textBackgroundColor = TextBackgroundColor,
+                        textBackgroundColor = textBackgroundColor,
                         sleepTimerEnabled = sleepTimerEnabled,
                         sleepTimerTimeLeft = sleepTimerTimeLeft,
                         onExpandQueue = { state.expandSoft() },

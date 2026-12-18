@@ -312,26 +312,29 @@ fun SettingsScreen(
         ),
     )
 
-    val integrationActions = listOf(
-        SettingsIntegrationAction(
-            icon = painterResource(R.drawable.discord),
-            label = stringResource(R.string.discord),
-            onClick = { navController.navigate("settings/discord") },
-            accentColor = Color(0xFF5865F2),
-        ),
-        SettingsIntegrationAction(
-            icon = painterResource(R.drawable.integration),
-            label = stringResource(R.string.integration),
-            onClick = { navController.navigate("settings/integration") },
-            accentColor = MaterialTheme.colorScheme.secondary,
-        ),
-        SettingsIntegrationAction(
-            icon = painterResource(R.drawable.fire),
-            label = stringResource(R.string.music_together),
-            onClick = { navController.navigate("settings/music_together") },
-            accentColor = MaterialTheme.colorScheme.tertiary,
-        ),
+    val integrationActions = emptyList<SettingsIntegrationAction>()
+    /*
+    val integrationActionsList = listOf(
+//        SettingsIntegrationAction(
+//            icon = painterResource(R.drawable.discord),
+//            label = stringResource(R.string.discord),
+//            onClick = { navController.navigate("settings/discord") },
+//            accentColor = Color(0xFF5865F2),
+//        ),
+//        SettingsIntegrationAction(
+//            icon = painterResource(R.drawable.integration),
+//            label = stringResource(R.string.integration),
+//            onClick = { navController.navigate("settings/integration") },
+//            accentColor = MaterialTheme.colorScheme.secondary,
+//        ),
+//        SettingsIntegrationAction(
+//            icon = painterResource(R.drawable.fire),
+//            label = stringResource(R.string.music_together),
+//            onClick = { navController.navigate("settings/music_together") },
+//            accentColor = MaterialTheme.colorScheme.tertiary,
+//        ),
     )
+    */
 
     val resetSearch: () -> Unit = {
         isSearching = false
@@ -543,7 +546,7 @@ fun SettingsScreen(
                         PremiumSettingsItem(
                             icon = painterResource(R.drawable.info),
                             title = stringResource(R.string.about),
-                            subtitle = "Velune",
+                            subtitle = "Lyra",
                             accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             keywords = listOf(
                                 "about",
@@ -610,85 +613,85 @@ fun SettingsScreen(
                 onClick = { navController.navigate("customize_background") },
             ),
         )
-        add(
-            PremiumSettingsItem(
-                icon = painterResource(R.drawable.discord),
-                title = stringResource(R.string.discord_integration),
-                subtitle = stringResource(R.string.integration),
-                accentColor = Color(0xFF5865F2),
-                keywords = listOf(
-                    "discord",
-                    "rpc",
-                    "rich presence",
-                    "status",
-                    "activity",
-                ),
-                onClick = { navController.navigate("settings/discord") },
-            ),
-        )
-        add(
-            PremiumSettingsItem(
-                icon = painterResource(R.drawable.security),
-                title = stringResource(R.string.advanced_login),
-                subtitle = stringResource(R.string.discord),
-                accentColor = Color(0xFF5865F2),
-                keywords = listOf(
-                    "token",
-                    "login",
-                    "authentication",
-                    "discord login",
-                ),
-                onClick = { navController.navigate("settings/discord/login") },
-            ),
-        )
-        add(
-            PremiumSettingsItem(
-                icon = painterResource(R.drawable.experiment),
-                title = stringResource(R.string.experimental_features),
-                subtitle = stringResource(R.string.experimental_features_description),
-                accentColor = MaterialTheme.colorScheme.tertiary,
-                keywords = listOf(
-                    "experimental",
-                    "labs",
-                    "advanced",
-                    "discord experimental",
-                    "internal",
-                ),
-                onClick = { navController.navigate("settings/discord/experimental") },
-            ),
-        )
-        add(
-            PremiumSettingsItem(
-                icon = painterResource(R.drawable.integration),
-                title = stringResource(R.string.lastfm_integration),
-                subtitle = stringResource(R.string.integration),
-                accentColor = MaterialTheme.colorScheme.secondary,
-                keywords = listOf(
-                    "lastfm",
-                    "last.fm",
-                    "scrobble",
-                    "listening history",
-                ),
-                onClick = { navController.navigate("settings/lastfm") },
-            ),
-        )
-        add(
-            PremiumSettingsItem(
-                icon = painterResource(R.drawable.fire),
-                title = stringResource(R.string.music_together),
-                subtitle = stringResource(R.string.integration),
-                accentColor = MaterialTheme.colorScheme.tertiary,
-                keywords = listOf(
-                    "together",
-                    "session",
-                    "sync",
-                    "party",
-                    "join",
-                    "host",
-                ),
-                onClick = { navController.navigate("settings/music_together") },
-            ),
-        )
+//        add(
+//            PremiumSettingsItem(
+//                icon = painterResource(R.drawable.discord),
+//                title = stringResource(R.string.discord_integration),
+//                subtitle = stringResource(R.string.integration),
+//                accentColor = Color(0xFF5865F2),
+//                keywords = listOf(
+//                    "discord",
+//                    "rpc",
+//                    "rich presence",
+//                    "status",
+//                    "activity",
+//                ),
+//                onClick = { navController.navigate("settings/discord") },
+//            ),
+//        )
+//        add(
+//            PremiumSettingsItem(
+//                icon = painterResource(R.drawable.security),
+//                title = stringResource(R.string.advanced_login),
+//                subtitle = stringResource(R.string.discord),
+//                accentColor = Color(0xFF5865F2),
+//                keywords = listOf(
+//                    "token",
+//                    "login",
+//                    "authentication",
+//                    "discord login",
+//                ),
+//                onClick = { navController.navigate("settings/discord/login") },
+//            ),
+//        )
+//        add(
+//            PremiumSettingsItem(
+//                icon = painterResource(R.drawable.experiment),
+//                title = stringResource(R.string.experimental_features),
+//                subtitle = stringResource(R.string.experimental_features_description),
+//                accentColor = MaterialTheme.colorScheme.tertiary,
+//                keywords = listOf(
+//                    "experimental",
+//                    "labs",
+//                    "advanced",
+//                    "discord experimental",
+//                    "internal",
+//                ),
+//                onClick = { navController.navigate("settings/discord/experimental") },
+//            ),
+//        )
+//        add(
+//            PremiumSettingsItem(
+//                icon = painterResource(R.drawable.integration),
+//                title = stringResource(R.string.lastfm_integration),
+//                subtitle = stringResource(R.string.integration),
+//                accentColor = MaterialTheme.colorScheme.secondary,
+//                keywords = listOf(
+//                    "lastfm",
+//                    "last.fm",
+//                    "scrobble",
+//                    "listening history",
+//                ),
+//                onClick = { navController.navigate("settings/lastfm") },
+//            ),
+//        )
+        //add(
+            //PremiumSettingsItem(
+                //icon = painterResource(R.drawable.fire),
+                //title = stringResource(R.string.music_together),
+                //subtitle = stringResource(R.string.integration),
+                //accentColor = MaterialTheme.colorScheme.tertiary,
+                //keywords = listOf(
+                    //"together",
+                    //"session",
+                    //"sync",
+                    //"party",
+                    //"join",
+                    //"host",
+                //),
+                //onClick = { navController.navigate("settings/music_together") },
+            //),
+        //)
     }
 
     val wrappedQuickActions = quickActions.map { action ->

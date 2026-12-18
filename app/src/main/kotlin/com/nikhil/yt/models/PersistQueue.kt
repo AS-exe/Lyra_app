@@ -36,6 +36,9 @@ sealed class QueueType : Serializable {
     object LOCAL_ALBUM_RADIO : QueueType() {
         private const val serialVersionUID = 1L
     }
+    object SMART_RADIO : QueueType() {
+        private const val serialVersionUID = 1L
+    }
 }
 
 sealed class QueueData : Serializable {
@@ -68,6 +71,15 @@ sealed class QueueData : Serializable {
     ) : QueueData() {
         companion object {
             private const val serialVersionUID = 1L
+        }
+    }
+    
+    data class SmartRadioData(
+        val seedId: String,
+        val params: String? = null,
+    ) : QueueData() {
+        companion object {
+            private const val serialVersionUID = 2L
         }
     }
 }

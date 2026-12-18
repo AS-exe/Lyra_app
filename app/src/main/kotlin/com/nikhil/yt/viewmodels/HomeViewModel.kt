@@ -377,6 +377,7 @@ class HomeViewModel @Inject constructor(
                             if (loginTransition) {
                                 launch {
                                     try {
+                                        kotlinx.coroutines.delay(2000L) // Defer full sync slightly to let Home load smoothly
                                         if (context.dataStore.get(YtmSyncKey, true)) {
                                             syncUtils.performFullSync()
                                         }

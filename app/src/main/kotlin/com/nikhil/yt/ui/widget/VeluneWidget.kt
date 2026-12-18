@@ -118,7 +118,7 @@ class VeluneWidget : GlanceAppWidget() {
 
         val isPlaying = prefs[widgetIsPlayingKey] ?: false
         val currentSongTitle = prefs[widgetTitleKey] ?: "Not Playing"
-        val currentArtistName = prefs[widgetArtistKey] ?: "Velune"
+        val currentArtistName = prefs[widgetArtistKey] ?: "Lyra"
 
         val artPath = prefs[widgetArtPathKey]
         val artBitmap = artPath?.let { BitmapFactory.decodeFile(it) }
@@ -193,10 +193,7 @@ class VeluneWidget : GlanceAppWidget() {
             ) {
                 Box(
                     modifier = GlanceModifier.size(36.dp).clickable(
-                        onClick = actionStartService(
-                            Intent(context, MusicService::class.java).apply { action = "com.nikhil.yt.ACTION_PREV" },
-                            isForegroundService = true
-                        )
+                        onClick = actionRunCallback<MediaControlCallback>(actionParametersOf(mediaKey to KeyEvent.KEYCODE_MEDIA_PREVIOUS))
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -210,10 +207,7 @@ class VeluneWidget : GlanceAppWidget() {
 
                 Box(
                     modifier = GlanceModifier.size(36.dp).clickable(
-                        onClick = actionStartService(
-                            Intent(context, MusicService::class.java).apply { action = "com.nikhil.yt.ACTION_REWIND" },
-                            isForegroundService = true
-                        )
+                        onClick = actionRunCallback<MediaControlCallback>(actionParametersOf(mediaKey to KeyEvent.KEYCODE_MEDIA_REWIND))
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -227,10 +221,7 @@ class VeluneWidget : GlanceAppWidget() {
 
                 Box(
                     modifier = GlanceModifier.size(52.dp).clickable(
-                        onClick = actionStartService(
-                            Intent(context, MusicService::class.java).apply { action = "com.nikhil.yt.ACTION_PLAY_PAUSE" },
-                            isForegroundService = true
-                        )
+                        onClick = actionRunCallback<MediaControlCallback>(actionParametersOf(mediaKey to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -244,10 +235,7 @@ class VeluneWidget : GlanceAppWidget() {
 
                 Box(
                     modifier = GlanceModifier.size(36.dp).clickable(
-                        onClick = actionStartService(
-                            Intent(context, MusicService::class.java).apply { action = "com.nikhil.yt.ACTION_FORWARD" },
-                            isForegroundService = true
-                        )
+                        onClick = actionRunCallback<MediaControlCallback>(actionParametersOf(mediaKey to KeyEvent.KEYCODE_MEDIA_FAST_FORWARD))
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -261,10 +249,7 @@ class VeluneWidget : GlanceAppWidget() {
 
                 Box(
                     modifier = GlanceModifier.size(36.dp).clickable(
-                        onClick = actionStartService(
-                            Intent(context, MusicService::class.java).apply { action = "com.nikhil.yt.ACTION_NEXT" },
-                            isForegroundService = true
-                        )
+                        onClick = actionRunCallback<MediaControlCallback>(actionParametersOf(mediaKey to KeyEvent.KEYCODE_MEDIA_NEXT))
                     ),
                     contentAlignment = Alignment.Center
                 ) {

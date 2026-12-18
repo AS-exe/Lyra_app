@@ -1,6 +1,5 @@
 /*
- * Velune - by Nikhil
- * Nikhil
+ * Lyra - Open Source Music Client
  * Licensed Under GPL-3.0
  */
 
@@ -20,9 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -93,9 +92,8 @@ fun AboutScreen(
                         .padding(vertical = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // Title
                     Text(
-                        text = "VELUNE",
+                        text = "LYRA",
                         style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp,
@@ -103,7 +101,6 @@ fun AboutScreen(
 
                     Spacer(Modifier.height(16.dp))
 
-                    // Version Badge
                     Row(
                         modifier = Modifier
                             .border(
@@ -138,33 +135,35 @@ fun AboutScreen(
                 SectionTitle("DEVELOPER")
                 Spacer(Modifier.height(8.dp))
                 AboutItemCard(
-                    iconUrl = "https://github.com/nikhilvishwakarma00.png",
-                    title = "Nikhil",
-                    subtitle = "App Developer",
-                    onClick = { uriHandler.openUri("https://github.com/nikhilvishwakarma00") }
+                    iconRes = R.drawable.person,
+                    title = "A.S",
+                    subtitle = "Customized & Rebranded By",
+                    onClick = { /* Will jump straight to your code profile */ }
                 )
                 Spacer(Modifier.height(24.dp))
             }
 
             // --- INSPIRATION SECTION ---
+            /*
             item {
-                SectionTitle("INSPIRATION")
+                SectionTitle("INSPIRATION & CREDIT")
                 Spacer(Modifier.height(8.dp))
                 AboutItemCard(
-                    iconUrl = "https://avatars.githubusercontent.com/u/107134739?v=4", 
-                    title = "Archivetune   -by koiverse",
-                    subtitle = "Base Framework",
-                    onClick = { uriHandler.openUri("https://github.com/koiverse/ArchiveTune") }
+                    iconUrl = "https://github.com",
+                    title = "Nikhil (Velune)",
+                    subtitle = "Original Core Architecture",
+                    onClick = { uriHandler.openUri("https://github.com") }
                 )
                 Spacer(Modifier.height(8.dp))
                 AboutItemCard(
-                    iconUrl = "https://avatars.githubusercontent.com/u/80542861?v=4",
-                    title = "MO AGAMY",
-                    subtitle = "Metrolist Dev",
-                    onClick = { uriHandler.openUri("https://github.com/mostafaalagamy") }
+                    iconUrl = "https://githubusercontent.com",
+                    title = "Archivetune -by koiverse",
+                    subtitle = "Base Framework Layer",
+                    onClick = { uriHandler.openUri("https://github.com") }
                 )
                 Spacer(Modifier.height(24.dp))
             }
+            */
 
             // --- COMMUNITY SECTION ---
             item {
@@ -174,23 +173,13 @@ fun AboutScreen(
                     iconRes = R.drawable.github,
                     title = "GitHub Repository",
                     subtitle = "View source code",
-                    onClick = { uriHandler.openUri("https://github.com/nikhilvishwakarma00/Velune") }
+                    onClick = {
+                        // Swap out this URL below with your repository path after running git push
+                        uriHandler.openUri("https://github.com")
+                    }
                 )
-                Spacer(Modifier.height(24.dp))
-
-                AboutItemCard(
-                    iconRes = R.drawable.ic_discord,
-                    title = "Discord Server",
-                    subtitle = "Join the community to chat and report bugs",
-                    onClick = { uriHandler.openUri("https://discord.gg/cJNHTdoP6H")}
-                )
-                Spacer(Modifier.height(24.dp))
-
-                SupportDeveloperCard()
-
                 Spacer(Modifier.height(24.dp))
             }
-
 
             // --- APP INFO SECTION ---
             item {
@@ -205,26 +194,24 @@ fun AboutScreen(
 
                 AboutItemCard(
                     iconRes = R.drawable.storage,
-                    title = "Installed Date",
+                    title = "Install Date",
                     subtitle = installDate,
-                    onClick = null
+                    onClick = {}
                 )
                 Spacer(Modifier.height(8.dp))
                 AboutItemCard(
-                    iconRes = R.drawable.info, 
-                    title = "Version code",
+                    iconRes = R.drawable.info,
+                    title = "Version Code",
                     subtitle = "${BuildConfig.VERSION_CODE}",
-                    onClick = null
+                    onClick = {}
                 )
                 Spacer(Modifier.height(8.dp))
                 AboutItemCard(
-                    iconRes = R.drawable.security, 
+                    iconRes = R.drawable.security,
                     title = "GNU General Public License v3.0",
                     subtitle = "GPL-3.0 • Free Open Source Software",
-                    onClick = { uriHandler.openUri("https://www.gnu.org/licenses/gpl-3.0.html") }
+                    onClick = { uriHandler.openUri("https://gnu.org") }
                 )
-                
-                Spacer(Modifier.height(32.dp))
             }
         }
     }
@@ -235,156 +222,75 @@ fun SectionTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelSmall,
-        color = Color(0xFFB0956E),
+        color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        letterSpacing = 1.sp
+            .padding(start = 8.dp, bottom = 4.dp)
     )
 }
 
 @Composable
 fun AboutItemCard(
-    iconUrl: String? = null,
-    iconRes: Int? = null,
     title: String,
     subtitle: String,
-    onClick: (() -> Unit)?
+    iconUrl: String? = null,
+    iconRes: Int? = null,
+    onClick: () -> Unit
 ) {
-    val modifier = if (onClick != null) {
-        Modifier.clickable(onClick = onClick)
-    } else {
-        Modifier
-    }
-
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .then(modifier)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        if (iconUrl != null) {
-            AsyncImage(
-                model = iconUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            )
-        } else if (iconRes != null) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-fun launchUpiPayment(context: android.content.Context, upiId: String, payeeName: String) {
-    val note = "Support for Velune"
-    val uriString = "upi://pay?pa=$upiId&pn=${android.net.Uri.encode(payeeName)}&tn=${android.net.Uri.encode(note)}&cu=INR"
-    val uri = android.net.Uri.parse(uriString)
-    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
-
-    val chooser = android.content.Intent.createChooser(intent, "Pay with...")
-
-    try {
-        context.startActivity(chooser)
-    } catch (e: android.content.ActivityNotFoundException) {
-        android.widget.Toast.makeText(context, "No UPI app found on this device.", android.widget.Toast.LENGTH_SHORT).show()
-    }
-}
-
-@Composable
-fun SupportDeveloperCard(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val myUpiId = "nikhilvishwakarma9631@oksbi"
-    val myName = "Nikhil"
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
-        ),
-        shape = RoundedCornerShape(16.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Support the Developer",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+            if (iconUrl != null) {
+                AsyncImage(
+                    model = iconUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
                 )
-                Text(
-                    text = "If you enjoy Velune, consider buying me a chai!",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            } else if (iconRes != null) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Button(
-                onClick = { launchUpiPayment(context, myUpiId, myName) },
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.height(36.dp)
-            ) {
-                Icon(
-                    painter = painterResource(id = android.R.drawable.ic_menu_send),
-                    contentDescription = "UPI",
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
+            Spacer(Modifier.width(16.dp))
+            Column {
                 Text(
-                    text = "UPI",
-                    style = MaterialTheme.typography.labelLarge
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
     }
 }
-

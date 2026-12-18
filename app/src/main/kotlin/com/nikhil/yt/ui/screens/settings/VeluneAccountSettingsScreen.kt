@@ -63,7 +63,7 @@ fun VeluneAccountSettingsScreen(
     val isLoggedIn = accountName?.let { it != "Guest" && it.isNotEmpty() }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showTokenEditor by remember { mutableStateOf(false) }
-    var showPlaylistDialog by remember { mutableStateOf(false) }
+    //var showPlaylistDialog by remember { mutableStateOf(false) }
 
     val (innerTubeCookie, onInnerTubeCookieChange) = rememberPreference(InnerTubeCookieKey, "")
     val (poToken, onPoTokenChange) = rememberPreference(PoTokenKey, "")
@@ -136,42 +136,17 @@ fun VeluneAccountSettingsScreen(
 
 
             // Login with token Section
-            item {
-                AccountSectionHeader("Login with token")
-            }
-            item {
-                AccountSettingsItem(
-                    icon = painterResource(R.drawable.token),
-                    title = "Login with token",
-                    onClick = { showTokenEditor = true }
-                )
-            }
-            item {
-                AccountSettingsItem(
-                    icon = painterResource(R.drawable.security),
-                    title = "PO Token Generation",
-                    onClick = { navController.navigate("settings/po_token") }
-                )
-            }
+
 
             // Integrations Section
-            item {
-                AccountSectionHeader("Integrations")
-            }
-            item {
-                AccountSettingsItem(
-                    icon = painterResource(R.drawable.integration),
-                    title = "Integrations",
-                    onClick = { navController.navigate("settings/integration") }
-                )
-            }
-            item {
+
+           /* item {
                 AccountSettingsItem(
                     icon = painterResource(R.drawable.sync),
                     title = "Select playlist to sync",
                     onClick = { showPlaylistDialog = true }
                 )
-            }
+            } */
 
             item { Spacer(Modifier.height(32.dp)) }
         }
@@ -197,11 +172,11 @@ fun VeluneAccountSettingsScreen(
         }
 
         // Playlist Selection Dialog
-        if (showPlaylistDialog) {
+        /* if (showPlaylistDialog) {
             PlaylistSelectionDialog(
                 onDismiss = { showPlaylistDialog = false }
             )
-        }
+        } */
 
         if (showLogoutDialog) {
             AlertDialog(

@@ -1,0 +1,4 @@
+- [x] Fix version comparison logic in `UpdateScreen.kt`
+- [x] Fix version comparison logic in `UpdateNotificationManager.kt`
+- [x] Update User-Agent in `Updater.kt`
+- [x] Verify build and generate report

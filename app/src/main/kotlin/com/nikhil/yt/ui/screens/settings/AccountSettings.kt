@@ -228,7 +228,7 @@ fun AccountSettings(
             }
 
             // Sync & Integration Section
-            SettingsSection(title = stringResource(R.string.integration)) {
+           /* SettingsSection(title = stringResource(R.string.integration)) {
                 SettingsClickableItem(
                     icon = painterResource(R.drawable.playlist_add),
                     title = stringResource(R.string.select_playlist_to_sync),
@@ -263,7 +263,7 @@ fun AccountSettings(
                         navController.navigate("settings/music_together")
                     }
                 )
-            }
+            } */
 
             // Advanced Section
             SettingsSection(title = stringResource(R.string.misc)) {

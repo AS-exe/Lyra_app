@@ -97,7 +97,15 @@
     <string name="player_design_v3">Minimal</string>
     <string name="player_design_v4">Cinematic</string>
     <string name="player_design_v5">Metro</string>
+    <string name="player_design_v6">Walkman</string>
     <string name="new_mini_player_design">New mini player design</string>
+    <string name="mini_player_style">Mini player style</string>
+    <string name="mini_player_style_ordinary">Ordinary</string>
+    <string name="mini_player_style_floating">Floating</string>
+    <string name="mini_player_style_sleek">Sleek</string>
+    <string name="navigation_bar_style">Navigation bar style</string>
+    <string name="navigation_bar_style_fluid">Fluid</string>
+    <string name="navigation_bar_style_sleek">Sleek</string>
     <string name="player_background_blur">Blur</string>
     <string name="coloring">Coloring</string>
     <string name="blur_gradient">Blur Gradient</string>

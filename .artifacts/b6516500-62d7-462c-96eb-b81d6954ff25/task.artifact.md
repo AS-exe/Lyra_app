@@ -1,0 +1,8 @@
+- [ ] Define `MiniPlayerStyle` and key in `PreferenceKeys.kt`
+- [ ] Update `AppearanceSettings.kt` with the new style selection
+- [ ] Implement `SleekMiniPlayerContent` in `MiniPlayerComponents.kt`
+- [ ] Update `MiniPlayer.kt` to support all three styles
+- [ ] Adjust `BottomSheetPlayer` background logic in `Player.kt`
+- [ ] Add necessary string resources
+- [ ] Verify changes with `analyze_file`
+- [ ] Create walkthrough artifact

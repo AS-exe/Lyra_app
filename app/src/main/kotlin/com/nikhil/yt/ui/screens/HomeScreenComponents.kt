@@ -1018,7 +1018,7 @@ fun QuickPicksListSection(
                                         if (isActive) {
                                             playerConnection.player.togglePlayPause()
                                         } else {
-                                            playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
+                                          playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
                                         }
                                     },
                                     onLongClick = {

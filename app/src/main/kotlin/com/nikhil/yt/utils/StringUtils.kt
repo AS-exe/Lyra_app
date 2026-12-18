@@ -50,3 +50,8 @@ fun joinByBullet(vararg str: String?) =
         .filterNot {
             it.isNullOrEmpty()
         }.joinToString(separator = " • ")
+
+fun normalizeVersion(version: String): String {
+    return version.trim().lowercase()
+        .replace(Regex("^.*?(\\d)"), "$1")
+}

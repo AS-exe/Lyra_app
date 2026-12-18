@@ -196,7 +196,7 @@ fun LyricsScreen(
     // Track loading state: when buffering or when user is seeking
     val isLoading = playbackState == STATE_BUFFERING || sliderPosition != null
 
-    val playerBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.DEFAULT)
+    val playerBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.GRADIENT)
     val (disableBlur) = rememberPreference(DisableBlurKey, true)
 
     val (playerCustomImageUri) = rememberPreference(PlayerCustomImageUriKey, "")

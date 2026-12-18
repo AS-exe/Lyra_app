@@ -1,0 +1,4 @@
+- [x] Create `ImportPlaylistByLinkDialog.kt` with regex and YouTube import logic
+- [x] Modify `CreatePlaylistDialog.kt` to include a transition to the import dialog
+- [x] Verify the integration in `LibraryPlaylistsScreen.kt`
+- [x] Test the regex and database insertion logic (mentally/via code review)

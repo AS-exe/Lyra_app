@@ -45,6 +45,7 @@ fun StarDialog(
     onStar: () -> Unit,
     onLater: () -> Unit,
 ) {
+    return
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -54,7 +55,7 @@ fun StarDialog(
         text = {
             Column {
                 Text(
-                    text = "Hey there! I\'m Nikhil, the developer of Velune. I have been putting a lot of love into making this app better every day. \n\nIf you enjoy using Velune, you can support its development by giving the project a star on GitHub — it really helps and keeps me motivated to keep improving it!\n\nThanks a bunch for your support and for being part of this journey!",
+                    text = "Hey there! I\'m Nikhil, the developer of Lyra. I have been putting a lot of love into making this app better every day. \n\nIf you enjoy using Lyra, you can support its development by giving the project a star on GitHub — it really helps and keeps me motivated to keep improving it!\n\nThanks a bunch for your support and for being part of this journey!",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -65,7 +66,7 @@ fun StarDialog(
                     try {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/nikhilvishwakarma00")
+                            Uri.parse("https://github.com/AS-exe")
                         )
                         context.startActivity(intent)
                     } catch (e: Exception) {
@@ -86,7 +87,7 @@ fun StarDialog(
                     try {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/nikhilvishwakarma00/Velune")
+                            Uri.parse("https://github.com/AS-exe/Lyra-Releases")
                         )
                         context.startActivity(intent)
                     } catch (e: Exception) {

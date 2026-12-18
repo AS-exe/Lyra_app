@@ -396,8 +396,6 @@ class MusicService :
     private var consecutivePlaybackErr = 0
 
     val maxSafeGainFactor = 1.414f // +3 dB
-    @Volatile
-    private var hasCalledStartForeground = false
 
     val togetherSessionState = MutableStateFlow<com.nikhil.yt.together.TogetherSessionState>(
         com.nikhil.yt.together.TogetherSessionState.Idle,
@@ -464,7 +462,6 @@ class MusicService :
 
     private fun ensureStartedAsForeground() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        if (hasCalledStartForeground) return
 
         val notification =
             try {
@@ -501,7 +498,6 @@ class MusicService :
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
-            hasCalledStartForeground = true
         } catch (e: Exception) {
             reportException(e)
         }
@@ -900,39 +896,41 @@ class MusicService :
 
         scope.launch(Dispatchers.IO) {
             if (dataStore.get(PersistentQueueKey, true)) {
-                readPersistentObject<PersistQueue>(PERSISTENT_QUEUE_FILE)
-                    ?.let { persistedQueue ->
-                    val restoredQueue = persistedQueue.toQueue()
-                    withContext(Dispatchers.Main) {
-                        playQueue(
-                            queue = restoredQueue,
-                            playWhenReady = false,
-                        )
+                val persistedQueue = readPersistentObject<PersistQueue>(PERSISTENT_QUEUE_FILE)
+                val persistedAutomix = readPersistentObject<PersistQueue>(PERSISTENT_AUTOMIX_FILE)
+                val playerState = readPersistentObject<PersistPlayerState>(PERSISTENT_PLAYER_STATE_FILE)
+
+                withContext(Dispatchers.Main) {
+                    if (persistedQueue != null) {
+                        val restoredQueue = persistedQueue.toQueue()
+                        currentQueue = restoredQueue
+                        val initialStatus = runCatching { restoredQueue.getInitialStatus() }.getOrNull()
+                        if (initialStatus != null && initialStatus.items.isNotEmpty()) {
+                            queueTitle = initialStatus.title
+                            val items = initialStatus.items
+                            
+                            val targetIndex = playerState?.currentMediaItemIndex?.coerceIn(0, items.size - 1) ?: initialStatus.mediaItemIndex
+                            val targetPos = playerState?.currentPosition ?: initialStatus.position
+
+                            player.setMediaItems(items, targetIndex, targetPos)
+                            
+                            if (playerState != null) {
+                                player.repeatMode = playerState.repeatMode
+                                player.shuffleModeEnabled = playerState.shuffleModeEnabled
+                                playerVolume.value = playerState.volume
+                                player.playWhenReady = playerState.playWhenReady
+                            }
+                            
+                            player.prepare()
+                            currentMediaMetadata.value = player.currentMetadata
+                            updateNotification()
+                        }
                     }
-                }
-                readPersistentObject<PersistQueue>(PERSISTENT_AUTOMIX_FILE)
-                    ?.let { persistedAutomix ->
-                    val items = persistedAutomix.items.map { it.toMediaItem() }
-                    withContext(Dispatchers.Main) {
+
+                    if (persistedAutomix != null) {
+                        val items = persistedAutomix.items.map { it.toMediaItem() }
                         automixItems.value = items
                         automixSeedMediaId = player.currentMetadata?.id?.trim()?.takeIf { it.isNotBlank() }
-                    }
-                }
-                
-                readPersistentObject<PersistPlayerState>(PERSISTENT_PLAYER_STATE_FILE)
-                    ?.let { playerState ->
-                    delay(1000)
-                    withContext(Dispatchers.Main) {
-                        player.repeatMode = playerState.repeatMode
-                        player.shuffleModeEnabled = playerState.shuffleModeEnabled
-                        playerVolume.value = playerState.volume
-                        
-                        if (playerState.currentMediaItemIndex < player.mediaItemCount) {
-                            player.seekTo(playerState.currentMediaItemIndex, playerState.currentPosition)
-                        }
-                        
-                        currentMediaMetadata.value = player.currentMetadata
-                        updateNotification()
                     }
                 }
             }
@@ -1381,6 +1379,10 @@ class MusicService :
         queue: Queue,
         playWhenReady: Boolean = true,
     ) {
+        if (queue is com.nikhil.yt.playback.queues.SmartRadioQueue) {
+            queue.database = database
+        }
+        
         val joined = togetherSessionState.value as? com.nikhil.yt.together.TogetherSessionState.Joined
         if (!isTogetherApplyingRemote() && joined?.role is com.nikhil.yt.together.TogetherRole.Guest) {
             if (!joined.roomState.settings.allowGuestsToControlPlayback) {
@@ -1462,70 +1464,64 @@ class MusicService :
         scope.launch(SilentHandler) {
             val initialStatus =
                 withContext(Dispatchers.IO) {
-                    queue.getInitialStatus().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
+                    runCatching {
+                        queue.getInitialStatus().filterExplicit(dataStore.get(HideExplicitKey, false)).filterVideo(dataStore.get(HideVideoKey, false))
+                    }.getOrNull()
                 }
-            if (initialStatus.title != null) {
+
+            val items = initialStatus?.items.orEmpty()
+            if (initialStatus?.title != null) {
                 queueTitle = initialStatus.title
             }
-            if (initialStatus.items.isEmpty()) return@launch
+
+            if (items.isEmpty() && queue.preloadItem != null) {
+                try {
+                    val songId = queue.preloadItem?.id
+                    if (songId != null) {
+                        val related = runCatching { database.getRelatedSongs(songId).first() }.getOrDefault(emptyList()).shuffled().take(20)
+                        if (related.isNotEmpty()) {
+                            val fallbackItems = related.map { it.toMediaItem() }
+                            withContext(Dispatchers.Main) {
+                                player.addMediaItems(fallbackItems)
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load fallback queue items")
+                }
+                return@launch
+            }
+
+            if (items.isEmpty()) return@launch
+
             if (queue.preloadItem != null) {
+                val mediaItemIndex = initialStatus?.mediaItemIndex ?: 0
                 player.addMediaItems(
                     0,
-                    initialStatus.items.subList(0, initialStatus.mediaItemIndex)
+                    items.subList(0, mediaItemIndex.coerceAtMost(items.size))
                 )
                 player.addMediaItems(
-                    initialStatus.items.subList(
-                        initialStatus.mediaItemIndex + 1,
-                        initialStatus.items.size
+                    items.subList(
+                        (mediaItemIndex + 1).coerceAtMost(items.size),
+                        items.size
                     )
                 )
                 if (player.shuffleModeEnabled) {
                     applyCurrentFirstShuffleOrder()
                 }
             } else {
-                val items = initialStatus.items
+                val listItems = initialStatus!!.items
                 val index = initialStatus.mediaItemIndex
-
-                val windowStart = (index - 20).coerceAtLeast(0)
-                val windowEnd = (index + 50).coerceAtMost(items.size)
-                
-                val initialChunk = items.subList(windowStart, windowEnd)
-                val relativeIndex = index - windowStart
                 
                 player.setMediaItems(
-                    initialChunk,
-                    if (relativeIndex > 0) relativeIndex else 0,
+                    listItems,
+                    index.coerceIn(0, listItems.size.coerceAtLeast(1) - 1),
                     initialStatus.position,
                 )
                 player.prepare()
                 player.playWhenReady = playWhenReady
                 if (player.shuffleModeEnabled) {
                     applyCurrentFirstShuffleOrder()
-                }
-
-                if (items.size > initialChunk.size) {
-                    scope.launch(SilentHandler) {
-                        try {
-                            delay(2000)
-                            if (!isActive) return@launch
-
-                            if (windowStart > 0) {
-                                val startChunk = items.subList(0, windowStart)
-                                player.addMediaItems(0, startChunk)
-                            }
-
-                            if (windowEnd < items.size) {
-                                val endChunk = items.subList(windowEnd, items.size)
-                                player.addMediaItems(endChunk)
-                            }
-
-                            if (player.shuffleModeEnabled) {
-                                applyCurrentFirstShuffleOrder()
-                            }
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to load deferred queue items")
-                        }
-                    }
                 }
             }
         }
@@ -2113,28 +2109,16 @@ class MusicService :
                 return@launch
             }
 
-            val togetherToken = "VeluneAdminToken"
-            if (togetherToken == null) {
-                scope.launch(SilentHandler) {
-                    togetherSessionState.value =
-                        com.nikhil.yt.together.TogetherSessionState.Error(
-                            message = getString(R.string.together_token_missing),
-                            recoverable = true,
-                        )
-                }
-                return@launch
-            }
-
-            val api = com.nikhil.yt.together.TogetherOnlineApi(baseUrl = baseUrl, bearerToken = togetherToken)
+            val api = com.nikhil.yt.together.TogetherOnlineApi(baseUrl = baseUrl)
             val hostName = displayName.trim().ifBlank { getString(R.string.app_name) }
 
             val created =
-                runCatching {
+                try {
                     api.createSession(
                         hostDisplayName = hostName,
                         settings = settings,
                     )
-                }.getOrElse { t ->
+                } catch (t: Throwable) {
                     scope.launch(SilentHandler) {
                         togetherSessionState.value =
                             com.nikhil.yt.together.TogetherSessionState.Error(
@@ -2155,7 +2139,6 @@ class MusicService :
                     hostDisplayName = hostName,
                     initialSettings = created.settings,
                     clientId = getOrCreateTogetherClientId(),
-                    bearerToken = togetherToken,
                 )
 
             onlineHost.onEvent = { event ->
@@ -2448,38 +2431,26 @@ class MusicService :
                 return@launch
             }
 
-            val togetherToken ="velune_server_token"
-            if (togetherToken == null) {
-                scope.launch(SilentHandler) {
-                    togetherSessionState.value =
-                        com.nikhil.yt.together.TogetherSessionState.Error(
-                            message = getString(R.string.together_token_missing),
-                            recoverable = true,
-                        )
-                }
-                return@launch
-            }
-
-            val api = com.nikhil.yt.together.TogetherOnlineApi(baseUrl = baseUrl, bearerToken = togetherToken)
+            val api = com.nikhil.yt.together.TogetherOnlineApi(baseUrl = baseUrl)
             val resolved =
-                runCatching { api.resolveCode(trimmedCode) }
-                    .getOrElse { t ->
-                        scope.launch(SilentHandler) {
-                            togetherSessionState.value =
-                                com.nikhil.yt.together.TogetherSessionState.Error(
-                                    message = togetherOnlineErrorMessage(t),
-                                    recoverable = true,
-                                )
-                        }
-                        reportException(t)
-                        return@launch
+                try {
+                    api.resolveCode(trimmedCode)
+                } catch (t: Throwable) {
+                    scope.launch(SilentHandler) {
+                        togetherSessionState.value =
+                            com.nikhil.yt.together.TogetherSessionState.Error(
+                                message = togetherOnlineErrorMessage(t),
+                                recoverable = true,
+                            )
                     }
+                    reportException(t)
+                    return@launch
+                }
 
             val client =
                 com.nikhil.yt.together.TogetherClient(
                     ioScope,
                     clientId = getOrCreateTogetherClientId(),
-                    bearerToken = togetherToken,
                 )
             togetherClient = client
             togetherClock = com.nikhil.yt.together.TogetherClock()
@@ -3211,6 +3182,26 @@ class MusicService :
         }
     }
 
+    fun applyBuiltInEqProfile(profile: EqProfile) {
+        ioScope.launch {
+            val caps = eqCapabilities.value
+            val bandCount = caps?.bandCount ?: runCatching { equalizer?.numberOfBands?.toInt() }.getOrNull() ?: 0
+            val levels = resampleLevelsByIndex(profile.bandLevelsMb, bandCount)
+            val encoded = encodeBandLevelsMb(levels)
+            dataStore.edit { prefs ->
+                prefs[EqualizerEnabledKey] = true
+                prefs[EqualizerBandLevelsMbKey] = encoded
+                prefs[EqualizerOutputGainEnabledKey] = profile.outputGainMb != 0
+                prefs[EqualizerOutputGainMbKey] = profile.outputGainMb
+                prefs[EqualizerBassBoostEnabledKey] = profile.bassBoostStrength != 0
+                prefs[EqualizerBassBoostStrengthKey] = profile.bassBoostStrength
+                prefs[EqualizerVirtualizerEnabledKey] = profile.virtualizerStrength != 0
+                prefs[EqualizerVirtualizerStrengthKey] = profile.virtualizerStrength
+                prefs[EqualizerSelectedProfileIdKey] = profile.id
+            }
+        }
+    }
+
     private fun resampleLevelsByIndex(levelsMb: List<Int>, targetCount: Int): List<Int> {
         if (targetCount <= 0) return emptyList()
         if (levelsMb.isEmpty()) return List(targetCount) { 0 }
@@ -3518,10 +3509,12 @@ class MusicService :
         Timber.tag("MusicService").i("Stream refresh validated and playback resumed for $activeMediaId")
     }
 
-    scope.launch {
-        val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-        if (shouldSave) {
-            saveQueueToDisk()
+    if (playbackState != Player.STATE_IDLE) {
+        scope.launch {
+            val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
+            if (shouldSave) {
+                saveQueueToDisk()
+            }
         }
     }
 
@@ -3771,7 +3764,7 @@ class MusicService :
             updateVeluneWidgetState(
                 context = this@MusicService,
                 title = currentMetadata?.title ?: "Not Playing",
-                artist = currentMetadata?.artists?.joinToString(", ") { it.name } ?: "Velune",
+                artist = currentMetadata?.artists?.joinToString(", ") { it.name } ?: "Lyra",
                 isPlaying = isPlaying,
                 thumbnailUrl = currentMetadata?.thumbnailUrl
             )
@@ -4204,9 +4197,8 @@ class MusicService :
         val now = System.currentTimeMillis()
         val (count, lastAt) = streamRecoveryState[mediaId] ?: (0 to 0L)
         val nextCount = if (now - lastAt > 45_000L) 1 else count + 1
-        if (nextCount > 2) return false
         streamRecoveryState[mediaId] = nextCount to now
-        return true
+        return nextCount <= 2
     }
 
     private fun shouldSkipRedundantStreamRefresh(mediaId: String): Boolean {
@@ -4474,11 +4466,14 @@ class MusicService :
 
     private suspend fun saveQueueToDisk() {
         if (currentQueue == EmptyQueue) return
+        if (player.playbackState == Player.STATE_IDLE) return
 
         val mediaItemsSnapshot = player.mediaItems.mapNotNull { it.metadata }
         if (mediaItemsSnapshot.isEmpty()) return
 
         val currentMediaItemIndex = player.currentMediaItemIndex
+        if (currentMediaItemIndex == C.INDEX_UNSET || currentMediaItemIndex < 0) return
+
         val currentPosition = player.currentPosition
         val automixSnapshot = automixItems.value.mapNotNull { it.metadata }
         val playWhenReady = player.playWhenReady
@@ -4541,42 +4536,44 @@ class MusicService :
             releaseAudioEffects()
         } catch (_: Exception) {}
         try {
-            if (dataStore.get(PersistentQueueKey, true) && player.mediaItemCount > 0) {
+            if (dataStore.get(PersistentQueueKey, true) && player.mediaItemCount > 0 && player.playbackState != Player.STATE_IDLE) {
                 val mediaItemsSnapshot = player.mediaItems.mapNotNull { it.metadata }
                 val currentMediaItemIndex = player.currentMediaItemIndex
-                val currentPosition = player.currentPosition
-                val automixSnapshot = automixItems.value.mapNotNull { it.metadata }
-                val repeatMode = player.repeatMode
-                val shuffleModeEnabled = player.shuffleModeEnabled
-                val volume = playerVolume.value
-                val playbackState = player.playbackState
-                val playWhenReady = player.playWhenReady
-                runBlocking(Dispatchers.IO) {
-                    val persistQueue = currentQueue.toPersistQueue(
-                        title = queueTitle,
-                        items = mediaItemsSnapshot,
-                        mediaItemIndex = currentMediaItemIndex,
-                        position = currentPosition
-                    )
-                    val persistAutomix = PersistQueue(
-                        title = "automix",
-                        items = automixSnapshot,
-                        mediaItemIndex = 0,
-                        position = 0,
-                    )
-                    val persistPlayerState = PersistPlayerState(
-                        playWhenReady = playWhenReady,
-                        repeatMode = repeatMode,
-                        shuffleModeEnabled = shuffleModeEnabled,
-                        volume = volume,
-                        currentPosition = currentPosition,
-                        currentMediaItemIndex = currentMediaItemIndex,
-                        playbackState = playbackState
-                    )
+                if (currentMediaItemIndex != C.INDEX_UNSET && currentMediaItemIndex >= 0 && mediaItemsSnapshot.isNotEmpty()) {
+                    val currentPosition = player.currentPosition
+                    val automixSnapshot = automixItems.value.mapNotNull { it.metadata }
+                    val repeatMode = player.repeatMode
+                    val shuffleModeEnabled = player.shuffleModeEnabled
+                    val volume = playerVolume.value
+                    val playbackState = player.playbackState
+                    val playWhenReady = player.playWhenReady
+                    runBlocking(Dispatchers.IO) {
+                        val persistQueue = currentQueue.toPersistQueue(
+                            title = queueTitle,
+                            items = mediaItemsSnapshot,
+                            mediaItemIndex = currentMediaItemIndex,
+                            position = currentPosition
+                        )
+                        val persistAutomix = PersistQueue(
+                            title = "automix",
+                            items = automixSnapshot,
+                            mediaItemIndex = 0,
+                            position = 0,
+                        )
+                        val persistPlayerState = PersistPlayerState(
+                            playWhenReady = playWhenReady,
+                            repeatMode = repeatMode,
+                            shuffleModeEnabled = shuffleModeEnabled,
+                            volume = volume,
+                            currentPosition = currentPosition,
+                            currentMediaItemIndex = currentMediaItemIndex,
+                            playbackState = playbackState
+                        )
 
-                    writePersistentObject(PERSISTENT_QUEUE_FILE, persistQueue)
-                    writePersistentObject(PERSISTENT_AUTOMIX_FILE, persistAutomix)
-                    writePersistentObject(PERSISTENT_PLAYER_STATE_FILE, persistPlayerState)
+                        writePersistentObject(PERSISTENT_QUEUE_FILE, persistQueue)
+                        writePersistentObject(PERSISTENT_AUTOMIX_FILE, persistAutomix)
+                        writePersistentObject(PERSISTENT_PLAYER_STATE_FILE, persistPlayerState)
+                    }
                 }
             }
         } catch (_: Exception) {}

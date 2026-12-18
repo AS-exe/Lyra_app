@@ -28,6 +28,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -1422,6 +1423,9 @@ fun PlayerBackground(
     playerCustomContrast: Float,
     playerCustomBrightness: Float
 ) {
+    val isDark = isSystemInDarkTheme()
+    val overlayColor = if (isDark) Color.Black else Color.White
+
     Box(modifier = Modifier.fillMaxSize()) {
         when (playerBackground) {
             PlayerBackgroundStyle.BLUR -> {
@@ -1442,7 +1446,7 @@ fun PlayerBackground(
                                     if (disableBlur) it else it.blur(radius = 60.dp)
                                 }
                             )
-                            val overlayStops = PlayerBackgroundColorUtils.buildBlurOverlayStops(gradientColors)
+                            val overlayStops = PlayerBackgroundColorUtils.buildBlurOverlayStops(gradientColors, isDark = isDark)
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1451,7 +1455,7 @@ fun PlayerBackground(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.08f))
+                                    .background(overlayColor.copy(alpha = if (isDark) 0.08f else 0.15f))
                             )
                         }
                     }
@@ -1470,15 +1474,15 @@ fun PlayerBackground(
                         Box(modifier = Modifier.fillMaxSize()) {
                             val gradientColorStops = if (colors.size >= 3) {
                                 arrayOf(
-                                    0.0f to colors[0].copy(alpha = 0.92f), // Top: primary vibrant color
-                                    0.5f to colors[1].copy(alpha = 0.75f), // Middle: darker variant
-                                    1.0f to colors[2].copy(alpha = 0.65f)  // Bottom: black-ish
+                                    0.0f to colors[0].copy(alpha = if (isDark) 0.92f else 0.85f), // Top: primary vibrant color
+                                    0.5f to colors[1].copy(alpha = if (isDark) 0.75f else 0.70f), // Middle: darker variant
+                                    1.0f to colors[2].copy(alpha = if (isDark) 0.65f else 0.60f)  // Bottom: black-ish
                                 )
                             } else {
                                 arrayOf(
                                     0.0f to colors[0].copy(alpha = 0.9f), // Top: primary color
                                     0.6f to colors[0].copy(alpha = 0.55f), // Middle: faded variant
-                                    1.0f to Color.Black.copy(alpha = 0.7f) // Bottom: black
+                                    1.0f to overlayColor.copy(alpha = if (isDark) 0.7f else 0.85f) // Bottom: black/white
                                 )
                             }
                             Box(
@@ -1486,11 +1490,11 @@ fun PlayerBackground(
                                     .fillMaxSize()
                                     .background(Brush.verticalGradient(colorStops = gradientColorStops))
                             )
-                            // Keep a gentle dark overlay to ensure text contrast on bright artwork
+                            // Keep a gentle overlay to ensure text contrast on bright artwork
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.18f))
+                                    .background(overlayColor.copy(alpha = if (isDark) 0.18f else 0.25f))
                             )
                         }
                     }
@@ -1506,8 +1510,8 @@ fun PlayerBackground(
                     label = ""
                 ) { colors ->
                     if (colors.isNotEmpty()) {
-                        val baseColor = PlayerBackgroundColorUtils.ensureComfortableColor(colors.first())
-                        val gradientStops = PlayerBackgroundColorUtils.buildColoringStops(baseColor)
+                        val baseColor = PlayerBackgroundColorUtils.ensureComfortableColor(colors.first(), isDark = isDark)
+                        val gradientStops = PlayerBackgroundColorUtils.buildColoringStops(baseColor, isDark = isDark)
                         Box(modifier = Modifier.fillMaxSize()) {
                             Box(modifier = Modifier.fillMaxSize().background(baseColor))
                             Box(
@@ -1518,7 +1522,7 @@ fun PlayerBackground(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.25f))
+                                    .background(overlayColor.copy(alpha = if (isDark) 0.25f else 0.15f))
                             )
                         }
                     }
@@ -1544,7 +1548,7 @@ fun PlayerBackground(
                                 }
                             )
                             val gradientColorStops =
-                                PlayerBackgroundColorUtils.buildBlurGradientStops(gradientColors)
+                                PlayerBackgroundColorUtils.buildBlurGradientStops(gradientColors, isDark = isDark)
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1553,7 +1557,7 @@ fun PlayerBackground(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.05f))
+                                    .background(overlayColor.copy(alpha = if (isDark) 0.05f else 0.15f))
                             )
                         }
                     }
@@ -1596,7 +1600,7 @@ fun PlayerBackground(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.4f))
+                                    .background(overlayColor.copy(alpha = if (isDark) 0.4f else 0.15f))
                             )
                         }
                     }
@@ -1619,8 +1623,8 @@ fun PlayerBackground(
                                     val width = size.width
                                     val height = size.height
 
-                                    // Use a dark base, but the gradients will cover most of it
-                                    val baseColor = Color(0xFF050505)
+                                    // Use a dark/light base, but the gradients will cover most of it
+                                    val baseColor = if (isDark) Color(0xFF050505) else Color(0xFFF8F9FA)
 
                                     // Extract up to 6 colors
                                     val color1 = colors.getOrElse(0) { Color.DarkGray }

@@ -40,6 +40,14 @@ data class ReleaseInfo(
     val htmlUrl: String
 )
 
+data class UpdateResult(
+    val isUpdateAvailable: Boolean,
+    val latestRelease: ReleaseInfo?,
+    val currentVersion: String,
+    val latestVersion: String?,
+    val isNewer: Boolean
+)
+
 private data class ReleasesNetworkResult(
     val status: HttpStatusCode,
     val body: String?,
@@ -88,10 +96,10 @@ object Updater {
         cachedEtag: String?,
     ): ReleasesNetworkResult {
         val response: HttpResponse =
-            client.get("https://api.github.com/repos/nikhilvishwakarma00/Velune/releases?per_page=$perPage") {
+            client.get("https://api.github.com/repos/AS-exe/Lyra-Releases/releases?per_page=$perPage") {
                 headers {
                     append("Accept", "application/vnd.github+json")
-                    append("User-Agent", "Velune")
+                    append("User-Agent", "Lyra")
                     if (!cachedEtag.isNullOrBlank()) {
                         append("If-None-Match", cachedEtag)
                     }
@@ -131,19 +139,42 @@ object Updater {
     suspend fun getLatestReleaseNotes(): Result<String?> =
         getLatestReleaseInfo().map { it.body }
 
-    suspend fun getLatestReleaseInfo(): Result<ReleaseInfo> =
+    suspend fun getLatestReleaseInfo(forceRefresh: Boolean = false): Result<ReleaseInfo> =
         runCatching {
-            val releases = getAllReleases().getOrThrow()
+            val releases = getAllReleases(forceRefresh = forceRefresh).getOrThrow()
             val latest = releases.firstOrNull()
                 ?: throw IllegalStateException("No releases found")
             lastCheckTime = System.currentTimeMillis()
             latest
+        }.onFailure {
+            timber.log.Timber.e(it, "Failed to get latest release info")
         }
+
+    suspend fun checkForUpdate(force: Boolean = false): Result<UpdateResult> = runCatching {
+        val latest = getLatestReleaseInfo(force).getOrThrow()
+        val currentVersion = BuildConfig.VERSION_NAME
+        val latestVersion = latest.name.ifBlank { latest.tagName }
+        
+        val currentNormalized = normalizeVersion(currentVersion)
+        val latestNormalized = normalizeVersion(latestVersion)
+        
+        // Simple version comparison logic for now
+        // In a real app, you might want semver comparison
+        val isNewer = latestNormalized != currentNormalized
+        
+        UpdateResult(
+            isUpdateAvailable = isNewer,
+            latestRelease = latest,
+            currentVersion = currentVersion,
+            latestVersion = latestVersion,
+            isNewer = isNewer
+        )
+    }
 
     suspend fun getCommitHistory(count: Int = 20, branch: String = "dev"): Result<List<GitCommit>> =
         runCatching {
             val response =
-                client.get("https://api.github.com/repos/nikhilvishwakarma00/Velune/commits?sha=$branch&per_page=$count")
+                client.get("https://api.github.com/repos/AS-exe/Lyra-Releases/commits?sha=$branch&per_page=$count")
                     .bodyAsText()
             val jsonArray = JSONArray(response)
             val commits = mutableListOf<GitCommit>()
@@ -165,13 +196,7 @@ object Updater {
         }
 
     fun getLatestDownloadUrl(): String {
-        val baseUrl = "https://github.com/nikhilvishwakarma00/Velune/releases/latest/download/"
-        val architecture = BuildConfig.ARCHITECTURE
-        return if (architecture == "universal") {
-            baseUrl + "Velune.apk"
-        } else {
-            baseUrl + "app-${architecture}-release.apk"
-        }
+        return "https://github.com/AS-exe/Lyra-Releases/releases/latest/download/Lyra.apk"
     }
 
     suspend fun getAllReleases(
@@ -203,6 +228,8 @@ object Updater {
                     perPage = perPage,
                     cachedEtag = cachedEtag,
                 )
+            }.onFailure {
+                timber.log.Timber.e(it, "Network fetch failed for releases")
             }.getOrNull()
 
             if (networkResult == null) {

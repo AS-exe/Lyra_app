@@ -299,6 +299,27 @@ fun HomeScreen(
                 state = lazylistState,
                 contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
             ) {
+                item {
+                    val firstName = remember(accountName) {
+                        accountName?.takeIf { it != "Guest" && it.isNotBlank() }?.split(" ")?.firstOrNull()
+                    }
+                    val greeting = remember { getTimelineGreeting() }
+                    val greetingText = if (!firstName.isNullOrBlank()) "$greeting, $firstName" else greeting
+
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 4.dp)
+                    ) {
+                        androidx.compose.material3.Text(
+                            text = greetingText,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                        )
+                    }
+                }
+
                 if (showHomeCategoryChips) {
                     item {
                         ChipsRow(
@@ -535,7 +556,7 @@ fun HomeScreen(
                             }
                         } else {
                             when (val luckyItem = allYtItems.random()) {
-                                is SongItem -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
+                                is SongItem -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata(), luckyItem.endpoint))
                                 is AlbumItem -> playerConnection.playQueue(YouTubeAlbumRadio(luckyItem.playlistId))
                                 is ArtistItem -> luckyItem.radioEndpoint?.let {
                                     playerConnection.playQueue(YouTubeQueue(it))
@@ -559,3 +580,37 @@ fun HomeScreen(
         }
     }
 }
+fun getTimelineGreeting(): String {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+
+    val morningGreetings = listOf(
+        "Good morning",
+        "Rise and vibe",
+        "New day, new track"
+    )
+    val afternoonGreetings = listOf(
+        "Good afternoon",
+        "Midday tempo",
+        "Keep the beat going"
+    )
+    val eveningGreetings = listOf(
+        "Good evening",
+        "Golden hour tunes",
+        "Unwind and play"
+    )
+    val nightGreetings = listOf(
+        "Good night",
+        "Hello, night owl",
+        "Low light, good sound"
+    )
+
+    val options = when (hour) {
+        in 4..11 -> morningGreetings
+        in 12..16 -> afternoonGreetings
+        in 17..21 -> eveningGreetings
+        else -> nightGreetings
+    }
+
+    return options.random()
+}
+

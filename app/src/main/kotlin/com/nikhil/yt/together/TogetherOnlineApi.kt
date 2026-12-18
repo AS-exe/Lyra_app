@@ -57,7 +57,6 @@ class TogetherOnlineApiException(
 
 class TogetherOnlineApi(
     private val baseUrl: String,
-    private val bearerToken: String? = null,
 ) {
     private val v1BaseUrl: String =
         baseUrl
@@ -75,17 +74,17 @@ class TogetherOnlineApi(
         HttpClient(OkHttp) {
             engine {
                 config {
-                    connectTimeout(15, TimeUnit.SECONDS)
-                    readTimeout(15, TimeUnit.SECONDS)
-                    writeTimeout(15, TimeUnit.SECONDS)
+                    connectTimeout(45, TimeUnit.SECONDS)
+                    readTimeout(45, TimeUnit.SECONDS)
+                    writeTimeout(45, TimeUnit.SECONDS)
                     retryOnConnectionFailure(true)
                 }
             }
         }
 
     private suspend fun <T> withRetry(
-        maxAttempts: Int = 2,
-        initialDelayMs: Long = 800,
+        maxAttempts: Int = 3,
+        initialDelayMs: Long = 2000,
         block: suspend () -> T,
     ): T {
         var lastException: Throwable? = null
@@ -138,14 +137,11 @@ class TogetherOnlineApi(
         }
     }
 
-    private fun normalizedBearerTokenOrNull(): String? = bearerToken?.trim()?.takeIf { it.isNotBlank() }
-
     suspend fun createSession(
         hostDisplayName: String,
         settings: TogetherRoomSettings,
     ): TogetherOnlineCreateSessionResponse =
         withRetry {
-            val token = normalizedBearerTokenOrNull() ?: throw TogetherOnlineApiException("Together token is missing")
             val payload =
                 json.encodeToString(
                     TogetherOnlineCreateSessionRequest.serializer(),
@@ -154,12 +150,22 @@ class TogetherOnlineApi(
                         settings = settings,
                     ),
                 )
-            val resp =
-                client.post("$v1BaseUrl/together/sessions") {
-                    header("Authorization", "Bearer $token")
+            var resp =
+                client.post("$v1BaseUrl/sessions") {
+                    header("User-Agent", "Velune")
                     contentType(ContentType.Application.Json)
                     setBody(payload)
                 }
+
+            if (resp.status.value == 404 && v1BaseUrl != baseUrl.trimEnd('/')) {
+                resp =
+                    client.post("${baseUrl.trimEnd('/')}/sessions") {
+                        header("User-Agent", "Velune")
+                        contentType(ContentType.Application.Json)
+                        setBody(payload)
+                    }
+            }
+
             val status = resp.status.value
             val raw = resp.bodyAsText()
             if (status !in 200..299) throw TogetherOnlineApiException(errorMessageFromResponse(status, raw), statusCode = status)
@@ -170,18 +176,27 @@ class TogetherOnlineApi(
         code: String,
     ): TogetherOnlineResolveResponse =
         withRetry {
-            val token = normalizedBearerTokenOrNull() ?: throw TogetherOnlineApiException("Together token is missing")
             val payload =
                 json.encodeToString(
                     TogetherOnlineResolveRequest.serializer(),
                     TogetherOnlineResolveRequest(code = code.trim()),
                 )
-            val resp =
-                client.post("$v1BaseUrl/together/sessions/resolve") {
-                    header("Authorization", "Bearer $token")
+            var resp =
+                client.post("$v1BaseUrl/sessions/resolve") {
+                    header("User-Agent", "Velune")
                     contentType(ContentType.Application.Json)
                     setBody(payload)
                 }
+
+            if (resp.status.value == 404 && v1BaseUrl != baseUrl.trimEnd('/')) {
+                resp =
+                    client.post("${baseUrl.trimEnd('/')}/sessions/resolve") {
+                        header("User-Agent", "Velune")
+                        contentType(ContentType.Application.Json)
+                        setBody(payload)
+                    }
+            }
+
             val status = resp.status.value
             val raw = resp.bodyAsText()
             if (status !in 200..299) throw TogetherOnlineApiException(errorMessageFromResponse(status, raw), statusCode = status)

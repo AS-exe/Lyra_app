@@ -111,9 +111,9 @@ object UpdateNotificationManager {
 
                 dataStore.edit { it[LastUpdateCheckKey] = now }
 
-                Updater.getLatestVersionName().onSuccess { latestVersion ->
-                    if (latestVersion != BuildConfig.VERSION_NAME) {
-                        notifyIfNewVersion(context, latestVersion)
+                Updater.checkForUpdate(force = false).onSuccess { result ->
+                    if (result.isUpdateAvailable) {
+                        notifyIfNewVersion(context, result.latestVersion ?: "")
                     }
                 }
             } catch (e: Exception) {
@@ -123,11 +123,16 @@ object UpdateNotificationManager {
     }
 
     suspend fun notifyIfNewVersion(context: Context, latestVersion: String) {
+        if (latestVersion.isBlank()) return
         try {
             val dataStore = context.dataStore
             val lastNotified = dataStore.data.map { it[LastNotifiedVersionKey] ?: "" }.first()
 
-            if (latestVersion != lastNotified && latestVersion != BuildConfig.VERSION_NAME) {
+            val latestNormalized = normalizeVersion(latestVersion)
+            val lastNotifiedNormalized = normalizeVersion(lastNotified)
+            val currentNormalized = normalizeVersion(BuildConfig.VERSION_NAME)
+
+            if (latestNormalized != lastNotifiedNormalized && latestNormalized != currentNormalized) {
                 showUpdateNotification(context, latestVersion)
                 dataStore.edit { it[LastNotifiedVersionKey] = latestVersion }
             }
@@ -141,7 +146,7 @@ object UpdateNotificationManager {
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            putExtra("navigate_to", "settings/update")
+            putExtra("navigate_to", "settings/updates")
         }
         val openAppPendingIntent = PendingIntent.getActivity(
             context,

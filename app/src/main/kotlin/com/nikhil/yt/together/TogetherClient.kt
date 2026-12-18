@@ -81,7 +81,6 @@ sealed class TogetherClientState {
 class TogetherClient(
     private val externalScope: CoroutineScope,
     clientId: String = UUID.randomUUID().toString(),
-    private val bearerToken: String? = null,
 ) {
     private val client =
         HttpClient(OkHttp) {
@@ -111,7 +110,6 @@ class TogetherClient(
     private var loopJob: Job? = null
     private var selfParticipantId: String? = null
     private val clientId = clientId.trim().ifBlank { UUID.randomUUID().toString() }.take(64)
-    private val normalizedBearerToken: String? = bearerToken?.trim()?.takeIf { it.isNotBlank() }
 
     fun connect(joinInfo: TogetherJoinInfo, displayName: String) {
         scope.launch {
@@ -121,15 +119,13 @@ class TogetherClient(
             val wsUrl = joinInfo.toWebSocketUrl()
             val urls = listOfNotNull(wsUrl, alternateWebSocketSchemeOrNull(wsUrl)).distinct()
 
-            val token = normalizedBearerToken
-
             var lastError: Throwable? = null
             for (candidate in urls) {
                 try {
                     client.webSocket(
                         urlString = candidate,
                         request = {
-                            if (token != null) header("Authorization", "Bearer $token")
+                            header("User-Agent", "Velune")
                         },
                     ) {
                         session = this
@@ -168,15 +164,13 @@ class TogetherClient(
 
             val urls = listOfNotNull(wsUrl.trim(), alternateWebSocketSchemeOrNull(wsUrl.trim())).distinct()
 
-            val token = normalizedBearerToken
-
             var lastError: Throwable? = null
             for (candidate in urls) {
                 try {
                     client.webSocket(
                         urlString = candidate,
                         request = {
-                            if (token != null) header("Authorization", "Bearer $token")
+                            header("User-Agent", "Velune")
                         },
                     ) {
                         session = this
