@@ -11,65 +11,6 @@
 
 🚫 No Ads • 💰 No Subscription • ⚡ Full Control  
 
-<div align="center">
-
-![Release](https://img.shields.io/github/v/release/AS-exe/Lyra-Releases?style=for-the-badge&logo=github&logoColor=white&labelColor=18181B&color=3B82F6)
-![Downloads](https://img.shields.io/github/downloads/AS-exe/Lyra-Releases/total?style=for-the-badge&logo=github&logoColor=white&labelColor=18181B&color=10B981)
-![Stars](https://img.shields.io/github/stars/AS-exe/Lyra-Releases?style=for-the-badge&logo=github&logoColor=white&labelColor=18181B&color=F59E0B)
-![License](https://img.shields.io/github/license/AS-exe/Lyra-Releases?style=for-the-badge&labelColor=18181B&color=EF4444)
-
-<br>
-
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Architecture](https://img.shields.io/badge/Architecture-MVVM-52525B?style=for-the-badge)
-
-</div>
-
-## 📥 Download Now
-
-
-<div align="center">
-
-<h2>Stable Release</h2>
-
-<table>
-  <thead>
-    <tr>
-      <th align="center">Obtainium</th>
-      <th align="center">IzzyOnDroid</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">
-        <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/AS-exe/Lyra-Releases">
-          <img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="50" alt="Get Lyra on Obtainium">
-        </a>
-      </td>
-      <td align="center">
-        <a href="https://apt.izzysoft.de/fdroid/index/apk/com.nikhil.yt">
-          <img src="assets/IzzyOnDroidButtonBorder.svg" height="50" alt="Get Lyra on IzzyOnDroid">
-        </a>
-      </td>
-    </tr>
-    <tr>
-      <th align="center" colspan="2">GitHub</th>
-    </tr>
-    <tr>
-      <td align="center" colspan="2">
-        <a href="https://github.com/AS-exe/Lyra-Releases/releases/latest">
-          <img src="assets/badge_github.png" height="50" alt="Get Lyra on GitHub">
-        </a>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-</div>
-
-
 ## 🚀 Why Lyra?
 
 Lyra is not just another music player — it's a **complete reimagination of YouTube Music**.
@@ -92,29 +33,8 @@ Experience lyrics like never before:
 - Word-by-word sync  
 - Smooth animations  
 - Translation support  
-- Fully immersive playback  
-
----
-
-## 📸 Preview
-
-<div align="center">
-
-<img src="screenshots/Home.png" width="140"/>
-<img src="screenshots/Now Playing.png" width="140"/>
-<img src="screenshots/History.png" width="140"/>
-<img src="screenshots/Stats.png" width="140"/>
-
-<br/>
-
-<img src="screenshots/Library.png" width="140"/>
-<img src="screenshots/Settings.png" width="140"/>
-<img src="screenshots/About.png" width="140"/>
-
-</div>
-
-
-
+- Fully immersive playback
+- 
 ---
 
 ## ✨ Features
@@ -199,18 +119,6 @@ Open in Android Studio → Sync → Run ▶ \
 
 🚀 Get Latest Release⁠ 
 
--------------------------------------------------------------------------
-
-## 💬 Community
-
-Have a feature request, found a bug,
-or just want to share your favorite music setups? Join the official Lyra community!
-
-* *Discord:* [Join the Lyra Server](https://discord.gg/cJNHTdpP6H)
-* *GitHub Discussions:* [Open a Discussion](https://github.com/AS-exe/Lyra-Releases/discussions)
-
-
-
 --------------------------------------------------------------------------------------------------------------
 
 
@@ -232,25 +140,4 @@ BetterLyrics
 ⚖️ Legal
 Lyra is an independent client and is not affiliated with YouTube or Google.\
 Please support artists through official platforms ❤️\
-Licensed under GPL-3.0
- 
-
-💙 Built with passion by Nikhil\
-⭐ Star the repo if Lyra impressed you\
-🚀 Help it reach more people
-
-## 🔗 Star History
-
-<div align="center">
-  <a href="https://star-history.com/AS-exe/Lyra-Releases&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=AS-exe/Lyra-Releases&type=Date&theme=dark" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=AS-exe/Lyra-Releases&type=Date" />
-      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=AS-exe/Lyra-Releases&type=Date" />
-    </picture>
-  </a>
-
-  <br/>
-  <br/><br/>
-</div>
  
